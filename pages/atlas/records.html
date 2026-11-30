@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records behind the Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js"></script>
+<style>
+  .grid{ display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+  @media (max-width:860px){ .grid{ grid-template-columns:minmax(0,1fr); } }
+  .paper{ position:relative; background:#fff; border-radius:8px; overflow:hidden; }   /* the figure is drawn on white in both themes */
+  .paper img{ display:block; width:100%; height:auto; }
+  .hs{ position:absolute; display:block; outline:2px solid transparent; outline-offset:-2px; border-radius:8px; transition:background-color .12s, outline-color .12s; }
+  .hs.round{ border-radius:50%; }
+  .hs:hover, .hs:focus-visible{ background:rgba(20,109,181,0.13); outline-color:#146DB5; z-index:3; }
+  .hs::after{ content:attr(data-label); position:absolute; left:50%; top:6px; transform:translateX(-50%); white-space:nowrap; background:#17212B; color:#fff; font-size:0.74rem; line-height:1.2; padding:4px 9px; border-radius:6px; opacity:0; pointer-events:none; z-index:5; }
+  .hs:hover::after, .hs:focus-visible::after{ opacity:1; }
+  body.debug .hs{ outline:1px dashed #E4002B; background:rgba(228,0,43,0.08); }
+  .tbl tr.sep td{ border-top:1px solid var(--ink); }
+  .tbl tr.tot td{ font-weight:600; border-top:1px solid var(--ink); }
+  .go{ color:var(--accent); font-size:0.78rem; white-space:nowrap; }
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 style="margin-top:0">Records by system</h2>
+  <p class="lead">OpenPhase holds condition-level records of single- and multi-protein systems, with or without RNA or DNA; the Atlas is built on the single-protein systems. Click a row to open that system in the Atlas or on the system maps.</p>
+  <div class="card" style="padding:6px 10px"><table class="tbl" id="sys">
+    <thead><tr><th>System</th><th class="num">Records</th><th class="num">Curated</th><th class="num">Measured</th><th class="num">Atlas</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="cap">Curated: literature-curated databases. Measured: datasets of quantitative and high-throughput studies. Atlas: records on the Atlas map (<i>in vitro</i>, single protein; protein(1) includes its 776 C<sub>sat</sub> records, 7,490 + 776 = 8,266). protein(≥4): four to seven proteins. Other: complexes, systems without a protein and DNA nanostars.</p>
+
+  <h2>Sources and proteins</h2>
+  <p class="lead">Circles are the sources inside each system family and the proteins inside each source; area follows the number of records. Click a circle, a panel title or the FUS zoom to open that part of the Atlas.</p>
+  <div class="fig"><div class="paper" id="paper">
+    <img src="../../assets/atlas.png" alt="Composition of the 11,439 Atlas records by system family, source and protein, and their t-SNE maps">
+  </div></div>
+  <p class="cap">11,439 records from 419 publications: protein(1) 7,490, protein(1) + RNA 2,511, protein(1) + DNA 662, protein(1) · C<sub>sat</sub> 776. A record found in several sources is counted once, under the source that contributed it first.</p>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="card" style="padding:6px 10px"><table class="tbl" id="src">
+      <thead><tr><th>Source</th><th>System</th><th class="num">Records</th><th class="num">Publications</th></tr></thead><tbody></tbody>
+    </table></div>
+    <div class="card">
+      <h3>Get the records</h3>
+      <p style="margin:6px 0 0; color:var(--mute); font-size:0.86rem">The records by system are plain tables, one per system, with a loader. Sequences are not redistributed; the source resources have different licences, so check them before reusing the underlying records.</p>
+      <div class="acts">
+        <a class="btn primary" href="https://github.com/nicetone9/OpenPhase/tree/main/data" target="_blank" rel="noopener">Tables on GitHub</a>
+        <a class="btn" href="https://github.com/nicetone9/OpenPhase/blob/main/data/README.md" target="_blank" rel="noopener">Columns and licences</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var A = "#/atlas/", S = "#/data/systems/g=";
+  // [system, records, curated, measured, atlas, route]
+  var SYS = [
+    ["protein(1)", "66,773", "9,316", "57,457", "8,266", A + "na=none"],
+    ["protein(1) + RNA", "10,676", "2,746", "7,930", "2,511", A + "na=RNA"],
+    ["protein(1) + DNA", "762", "762", "0", "662", A + "na=DNA"],
+    ["protein(2)", "6,083", "2,065", "4,018", "—", S + "p2"],
+    ["protein(2) + RNA", "314", "314", "0", "—", S + "p2r"],
+    ["protein(2) + DNA", "39", "39", "0", "—", S + "p2d"],
+    ["protein(3)", "548", "548", "0", "—", S + "p3"],
+    ["protein(3) + RNA", "130", "130", "0", "—", S + "p3na"],
+    ["protein(3) + DNA", "26", "26", "0", "—", S + "p3na"],
+    ["protein(≥4)", "167", "167", "0", "—", S + "p4"],
+    ["Other", "146", "137", "9", "—", S + "cx"]
+  ];
+  var SEP = { 3: 1, 6: 1, 9: 1 };   // a rule before these rows: single protein | two | three | four or more
+  var tb = document.querySelector("#sys tbody");
+  SYS.forEach(function (r, i) {
+    var tr = document.createElement("tr"); tr.className = "link" + (SEP[i] ? " sep" : "");
+    tr.innerHTML = "<td>" + r[0] + "</td><td class='num'>" + r[1] + "</td><td class='num'>" + r[2] + "</td><td class='num'>" + r[3] + "</td><td class='num'>" + r[4] + "</td><td><span class='go'>" + (r[5].indexOf("atlas") > 0 ? "Atlas" : "Systems") + " ›</span></td>";
+    tr.tabIndex = 0;
+    tr.addEventListener("click", function () { OP.goto(r[5]); });
+    tr.addEventListener("keydown", function (e) { if (e.key === "Enter") OP.goto(r[5]); });
+    tb.appendChild(tr);
+  });
+  tb.insertAdjacentHTML("beforeend", "<tr class='tot'><td>Total</td><td class='num'>85,664</td><td class='num'>16,250</td><td class='num'>69,414</td><td class='num'>11,439</td><td></td></tr>");
+
+  // sources of the Atlas by system family (labels of the figure above; the counts add up to the family totals)
+  var SRC = [
+    ["LLPSDB v2", "protein(1)", "6,738", "285"], ["LLPSense", "protein(1)", "461", "95"], ["PhaSepDB 3", "protein(1)", "291", "37"],
+    ["LLPSDB v2", "protein(1) + RNA", "1,335", "97"], ["RNAPSEC", "protein(1) + RNA", "1,141", "45"], ["PhaSepDB 3", "protein(1) + RNA", "35", "8"],
+    ["LLPSDB v2", "protein(1) + DNA", "616", "32"], ["PhaSepDB 3", "protein(1) + DNA", "46", "9"],
+    ["Bremer 2022", "protein(1) \u00b7 C\u209b\u2090\u209c", "410", "1"], ["Ausserw\u00f6ger 2025", "protein(1) \u00b7 C\u209b\u2090\u209c", "366", "1"]
+  ];
+  var sb = document.querySelector("#src tbody");
+  SRC.forEach(function (r) { sb.insertAdjacentHTML("beforeend", "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td class='num'>" + r[2] + "</td><td class='num'>" + r[3] + "</td></tr>"); });
+
+  // hotspots on the figure: circles (cx, cy, r) and boxes (x0, y0, x1, y1) in the pixels of the 1564 x 1024 image
+  var W = 1564, H = 1024, paper = document.getElementById("paper");
+  var HOT = [
+    ["c", [247, 172, 125], "na=none&csat=hide&hl=llpsdb", "LLPSDB v2, protein(1)"],
+    ["c", [422, 187, 50], "na=none&hl=phasepdb3", "PhaSepDB 3, protein(1)"],
+    ["c", [375, 310, 60], "na=none&hl=llpsense", "LLPSense"],
+    ["c", [252, 470, 62], "na=DNA&hl=llpsdb", "LLPSDB v2, protein(1) + DNA"],
+    ["c", [336, 548, 32], "na=DNA&hl=phasepdb3", "PhaSepDB 3, protein(1) + DNA"],
+    ["c", [716, 122, 50], "csat=only&hl=ausserwoger", "Ausserwöger 2025, Cₛₐₜ"],
+    ["c", [717, 228, 40], "csat=only&hl=bremer", "Bremer 2022, Cₛₐₜ"],
+    ["c", [632, 420, 90], "na=RNA&hl=llpsdb", "LLPSDB v2, protein(1) + RNA"],
+    ["c", [766, 418, 40], "na=RNA&hl=phasepdb3", "PhaSepDB 3, protein(1) + RNA"],
+    ["c", [752, 548, 70], "hl=rnapsec", "RNAPSEC"],
+    ["c", [1045, 240, 155], "protein=FUS", "FUS: 836 records, 46 publications"],
+    ["b", [32, 697, 308, 731], "na=none&csat=hide", "protein(1), 7,490 records"],
+    ["b", [326, 697, 602, 731], "na=RNA&csat=hide", "protein(1) + RNA, 2,511 records"],
+    ["b", [619, 697, 897, 731], "na=DNA&csat=hide", "protein(1) + DNA, 662 records"],
+    ["b", [913, 697, 1190, 731], "csat=only", "protein(1) · Cₛₐₜ, 776 records"],
+    ["b", [1217, 697, 1553, 1003], "", "The Atlas, all 11,439 records"]
+  ];
+  HOT.forEach(function (h) {
+    var g = h[1], a = document.createElement("a"), x0, y0, x1, y1;
+    if (h[0] === "c") { x0 = g[0] - g[2]; y0 = g[1] - g[2]; x1 = g[0] + g[2]; y1 = g[1] + g[2]; a.className = "hs round"; }
+    else { x0 = g[0]; y0 = g[1]; x1 = g[2]; y1 = g[3]; a.className = "hs"; }
+    a.style.cssText = "left:" + (100 * x0 / W) + "%;top:" + (100 * y0 / H) + "%;width:" + (100 * (x1 - x0) / W) + "%;height:" + (100 * (y1 - y0) / H) + "%";
+    a.href = "#"; a.setAttribute("data-label", h[3]); a.setAttribute("aria-label", h[3]);
+    a.addEventListener("click", function (e) { e.preventDefault(); OP.goto("#/atlas/" + (h[2] ? h[2] + "&by=system" : "by=system")); });
+    paper.appendChild(a);
+  });
+  if (/[?&]debug/.test(location.search)) document.body.classList.add("debug");
+})();
+</script>
+</body>
+</html>

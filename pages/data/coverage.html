@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js"></script>
+<!--
+  Counting rules (same as the sampling-coverage figure of the manuscript supplement; the numbers in coverage.json are recomputed from data/*/records.tsv):
+  - Temperature bins: RT (room temperature stated without a number), <=5, 5-10, 10-15, 15-20, 20-25, 25-30, 30-37, 37-45, 45-60, >60 degC (lower edge excluded, upper edge included).
+  - Salt = NaCl + KCl (mM), summed over the components reported as present or as absent; bins: 0, 0-10, 10-50, 50-100, 100-150, 150-200, 200-500, 500-1000, >1000.
+  - A record is plotted when its temperature (RT counts) and its salt are known. Plotted: 7,160 of 7,490 protein only, 2,346 of 2,511 +RNA, 609 of 662 +DNA, 369 of 776 C_sat rows.
+  - Core region: RT or 10-30 degC, and salt <= 150 mM (three cells wide by five rows).
+  - Curve: binary records with temperature, salt, pH and protein concentration all known (8,949 records, 458 proteins; a protein is its UniProt accession without the isoform suffix,
+    or, without an accession, its sequence in a given system). Distinct combinations = distinct (temperature or RT, salt, pH to 0.1, log10 concentration to 0.1, crowder, nucleic acid).
+-->
+<style>
+  :root{
+    --ps:#128AB0; --nops:#DACDF0; --pie-edge:#5A6570; --ring:#6E8296; --frame:#9AA7B5; --core:#5A6570; --bub-edge:rgba(0,0,0,.32);
+    --c-none:#1B9AD6; --c-RNA:#E4525C; --c-DNA:#6BBE3A; --c-csat:#7A4AA6; --csat-bg:#FAF8FC;
+    --halo-none:#3FC3FF; --halo-RNA:#FFC2C4; --halo-DNA:#D4F3B6; --halo-csat:#DCCBF2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ps:#3FB6DC; --nops:#5B5483; --pie-edge:#93A1B0; --ring:#93A1B0; --frame:#4D5B69; --core:#93A1B0; --bub-edge:rgba(255,255,255,.35);
+      --c-none:#35A8E6; --c-RNA:#F0626B; --c-DNA:#7ACB4A; --c-csat:#A77ED6; --csat-bg:#1B1823;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ps:#3FB6DC; --nops:#5B5483; --pie-edge:#93A1B0; --ring:#93A1B0; --frame:#4D5B69; --core:#93A1B0; --bub-edge:rgba(255,255,255,.35);
+    --c-none:#35A8E6; --c-RNA:#F0626B; --c-DNA:#7ACB4A; --c-csat:#A77ED6; --csat-bg:#1B1823;
+  }
+  .wrap{ padding-top:14px; padding-bottom:28px; }
+  .bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:0 0 10px; }
+  .fig{ position:relative; padding:14px; }
+  .maps{ display:grid; gap:16px 14px; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; }
+  .maps.fam{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .maps .wide{ grid-column:span 2; }
+  @media (max-width:980px){ .maps.fam{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:760px){ .maps{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:520px){ .maps, .maps.fam{ grid-template-columns:minmax(0,1fr); } .maps .wide{ grid-column:auto; } .fig{ padding:10px; } }
+  .mapcard{ min-width:0; }
+  .mt{ font-size:0.86rem; font-weight:600; line-height:1.3; margin-bottom:1px; }
+  .mt .pre{ font-weight:400; color:var(--mute); }
+  .ms{ font-size:0.76rem; color:var(--mute); line-height:1.3; margin-bottom:3px; }
+  .tag{ display:block; padding:5px 10px; margin-bottom:3px; border-radius:9px; color:#1A1A1A; font-size:0.84rem; line-height:1.25; }
+  .tag.none{ background:var(--halo-none); } .tag.RNA{ background:var(--halo-RNA); } .tag.DNA{ background:var(--halo-DNA); } .tag.csat{ background:var(--halo-csat); }
+
+  svg.map, svg.cv{ display:block; width:100%; height:auto; overflow:visible; }
+  svg.map text, svg.cv text{ font:400 8.5px var(--font-ui); fill:var(--mute); }
+  svg.map text.ax, svg.cv text.ax{ fill:var(--ink); }
+  .map .frame{ fill:none; stroke:var(--frame); stroke-width:.9; stroke-dasharray:3 2.2; }
+  .map.fam .frame{ stroke:var(--fc); }
+  .map .core, .lg .core{ fill:none; stroke:var(--core); stroke-width:1; stroke-dasharray:3 2; }
+  .cell{ cursor:pointer; outline:none; }
+  .cell .hit{ fill:rgba(0,0,0,0); stroke:none; pointer-events:all; }
+  .cell:hover .hit{ stroke:var(--accent); stroke-opacity:.6; stroke-width:1.2; }
+  .cell:focus-visible .hit, .cell.sel .hit{ stroke:var(--accent); stroke-opacity:1; stroke-width:2; }
+  .ps{ fill:var(--ps); stroke:var(--pie-edge); stroke-width:.4; }
+  .nops{ fill:var(--nops); stroke:var(--pie-edge); stroke-width:.4; }
+  .ring{ fill:none; stroke:var(--ring); stroke-width:1; }
+  .ring.fam{ stroke:var(--fc); }
+  .bub{ fill:var(--fc); fill-opacity:.88; stroke:var(--bub-edge); stroke-width:.5; }
+
+  .legend{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin-top:12px; font-size:0.78rem; color:var(--mute); }
+  .lg{ display:inline-flex; align-items:center; gap:5px; }
+  .lg b{ color:var(--ink); font-weight:600; }
+  .lg svg{ display:block; overflow:visible; }
+  .lg .gb{ fill:var(--frame); }
+  .lg .sw{ width:10px; height:10px; border-radius:2px; border:1px solid var(--pie-edge); display:inline-block; }
+
+  .scans{ border:1px dashed var(--c-csat); background:var(--csat-bg); border-radius:12px; padding:12px 14px; }
+  .scans h3{ margin:0 0 2px; }
+  .scans .sub{ font-size:0.76rem; color:var(--mute); margin-bottom:8px; }
+  .sr{ display:grid; grid-template-columns:minmax(80px,112px) minmax(0,1fr) 40px; align-items:center; gap:8px; font-size:0.8rem; margin:4px 0; }
+  .sr .sb{ height:8px; border-radius:2px; background:var(--c-csat); opacity:.85; }
+  .sr .n{ font-family:var(--font-data); font-size:0.76rem; text-align:right; }
+
+  .curvewrap{ display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:10px 26px; align-items:start; margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+  @media (max-width:700px){ .curvewrap{ grid-template-columns:minmax(0,1fr); } }
+  .curvewrap h3{ margin-bottom:2px; }
+  .curvewrap .sub{ font-size:0.76rem; color:var(--mute); margin-bottom:4px; }
+  .cstats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px 18px; align-content:start; padding-top:6px; }
+  .cstats .stat b{ font-size:1.35rem; }
+  .cv .axl{ stroke:var(--mute); stroke-width:.8; fill:none; }
+  .cv .diag{ stroke:var(--frame); stroke-width:.8; stroke-dasharray:3 2; fill:none; }
+  .cv .guide{ stroke:var(--mute); stroke-width:.7; stroke-dasharray:1 2; fill:none; }
+  .cv .line{ stroke:var(--accent); stroke-width:1.8; fill:none; stroke-linejoin:round; }
+  .cv .mk{ fill:var(--panel); stroke:var(--ink); stroke-width:1.2; }
+  .cv .cur{ fill:var(--accent); stroke:var(--panel); stroke-width:1.2; }
+  .cv .curl{ stroke:var(--accent); stroke-width:.8; stroke-dasharray:2 2; }
+  .cv #cvhit{ fill:rgba(0,0,0,0); cursor:crosshair; outline:none; }
+  .cv #cvhit:focus-visible{ stroke:var(--accent); stroke-width:1.5; }
+  .cv text.em{ fill:var(--ink); font-weight:600; }
+
+  .tip{ position:absolute; z-index:6; max-width:270px; pointer-events:none; background:var(--ink); color:var(--bg); border-radius:7px; padding:6px 9px; font-size:0.76rem; line-height:1.35; box-shadow:0 3px 12px rgba(0,0,0,.25); }
+  .tip div + div{ margin-top:2px; }
+  .tip .t1{ font-weight:600; }
+
+  #detail{ margin-top:14px; }
+  #detail .hint{ margin:0; color:var(--mute); }
+  #detail h3{ font-size:1rem; margin-bottom:2px; }
+  #detail .where{ margin:0 0 10px; color:var(--mute); }
+  #detail .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px 14px; margin-bottom:12px; }
+  #detail .stat b{ font-size:1.15rem; }
+  #detail .sub{ font-size:0.76rem; font-weight:600; color:var(--mute); margin:0 0 2px; }
+  #detail .tw{ overflow-x:auto; }
+  #detail .tbl{ background:var(--panel); border-radius:8px; }
+  #detail .tbl td.acc{ font-family:var(--font-data); font-size:0.76rem; color:var(--mute); white-space:nowrap; }
+  #detail .more{ margin:4px 2px 0; font-size:0.76rem; color:var(--mute); }
+  #detail .acts{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:12px; }
+  #detail .note{ font-size:0.76rem; color:var(--mute); flex:1 1 220px; }
+  .err{ color:var(--mute); padding:10px 2px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <p class="lead" style="margin-top:0">How much of the temperature and salt space the records cover, by data source or system family, and how unevenly proteins are sampled. Click a bubble to see what is in it.</p>
+
+  <div class="bar">
+    <div class="seg" id="view" role="group" aria-label="Group the maps by">
+      <button type="button" data-view="source" aria-pressed="true" class="on">By source</button>
+      <button type="button" data-view="family" aria-pressed="false">By system family</button>
+    </div>
+  </div>
+
+  <div class="fig" id="fig">
+    <div id="maps" class="maps" aria-live="polite"></div>
+    <div id="legend" class="legend"></div>
+    <div class="curvewrap">
+      <div class="cvbox">
+        <h3>Records by protein</h3>
+        <div class="sub">Proteins ranked by the number of distinct condition combinations tested</div>
+        <div id="curve"></div>
+      </div>
+      <div class="cstats" id="cstats"></div>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <p class="cap" id="cap">Temperature and salt (NaCl + KCl) coverage of the records, by data source and by system family. Bubble area scales with the square root of the record count. By source, the dark wedge is the share of records with phase separation observed and the pale wedge the share with a single phase. By system family, dashed boxes mark the core region (room temperature or 10&ndash;30&nbsp;&deg;C, &le;150&nbsp;mM NaCl + KCl); the C<sub>sat</sub> map holds the 369 of 776 saturation-concentration rows that report a temperature, and the bars count the conditions scanned across all 776 rows. Open circles mark bins with fewer than 10 records. RT, room temperature stated without a number. Only records with a temperature and a salt value are plotted. Bottom: cumulative share of records across 458 proteins ranked by the number of distinct condition combinations tested (open circle, &ge;10 combinations).</p>
+
+  <div class="detail" id="detail" aria-live="polite"><p class="hint">Click a bubble to see how many records, proteins and publications fall in that temperature and salt bin.</p></div>
+</div>
+
+<script>
+/*PURE-START*/
+// geometry of one map (viewBox units); the maps scale with their container
+var U = 19, GAP = 1.3, VBW = 266, VBH = 214, ML = 42, MT = 4, PW = 11.4 * U, PH = 9.4 * U;
+function pos(i) { return i === 0 ? 0 : GAP + i - 1; }                 // RT / 0 mM lanes sit one gap away from the binned values
+function X(i) { return ML + (pos(i) + 0.55) * U; }
+function Y(j) { return MT + (8.85 - pos(j)) * U; }
+function r2(v) { return String(Math.round(v * 100) / 100); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function csatH(s) { return esc(s).replace(/C_sat/g, "C<sub>sat</sub>"); }
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
+function pct1(x) { return x < 10 ? x.toFixed(1) : String(Math.round(x)); }
+function diam(n) { return Math.min(1.45 * U, Math.max(0.3 * U, 1.3 * U * Math.pow(n / 1000, 0.25))); }   // area ~ sqrt(records)
+
+var FAMNAME = { none: "protein(1)", RNA: "protein(1) + RNA", DNA: "protein(1) + DNA", csat: "protein(1) \u00b7 C_sat" };
+var FAMWHAT = { none: "protein-only", RNA: "protein + RNA", DNA: "protein + DNA", csat: "C_sat" };
+function panelName(kind, p) { return kind === "source" ? (p.group ? p.group + " · " : "") + p.label : FAMNAME[p.id]; }
+function condText(B, t, s) { return B.temp.ranges[t] + " · " + (s === 0 ? B.salt.ranges[0] : B.salt.ranges[s] + " NaCl + KCl"); }
+
+// one pie: dark wedge = share with phase separation, clockwise from the top; ring when fewer than MIN_N records
+function pieSvg(cx, cy, r, p, n, minN) {
+  if (n < minN) return '<circle class="ring" cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '"/>';
+  if (p >= 0.995) return '<circle class="ps" cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '"/>';
+  if (p <= 0.005) return '<circle class="nops" cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '"/>';
+  var a = 2 * Math.PI * p, x2 = cx + r * Math.sin(a), y2 = cy - r * Math.cos(a), c = r2(cx), d = r2(cy), t = r2(cy - r);
+  return '<path class="ps" d="M' + c + ' ' + d + 'L' + c + ' ' + t + 'A' + r2(r) + ' ' + r2(r) + ' 0 ' + (p > 0.5 ? 1 : 0) + ' 1 ' + r2(x2) + ' ' + r2(y2) + 'Z"/>' +
+    '<path class="nops" d="M' + c + ' ' + d + 'L' + r2(x2) + ' ' + r2(y2) + 'A' + r2(r) + ' ' + r2(r) + ' 0 ' + (p < 0.5 ? 1 : 0) + ' 1 ' + c + ' ' + t + 'Z"/>';
+}
+
+// the temperature x salt map of one panel; cells = [t, s, n, k, proteins, publications, top proteins]
+function mapSvg(B, panel, pi, kind) {
+  var fam = kind === "family", cells = panel.cells.slice().sort(function (a, b) { return b[2] - a[2]; });
+  var o = ['<svg class="map' + (fam ? " fam" : "") + '" viewBox="0 0 ' + VBW + " " + VBH + '" role="group" aria-label="' + esc(panelName(kind, panel).replace(/C_sat/g, "Csat")) + ' coverage map"' +
+    (fam ? ' style="--fc:var(--c-' + panel.id + ')"' : "") + ">"];
+  o.push('<rect class="frame" x="' + ML + '" y="' + MT + '" width="' + r2(PW) + '" height="' + r2(PH) + '"/>');
+  if (fam) {
+    var yb = Y(0) + U / 2, yt = Y(4) - U / 2;
+    o.push('<rect class="core" x="' + r2(X(0) - U / 2) + '" y="' + r2(yt) + '" width="' + U + '" height="' + r2(yb - yt) + '"/>');
+    o.push('<rect class="core" x="' + r2(X(3) - U / 2) + '" y="' + r2(yt) + '" width="' + r2(X(6) - X(3) + U) + '" height="' + r2(yb - yt) + '"/>');
+  }
+  B.temp.labels.forEach(function (lab, i) { o.push('<text x="' + r2(X(i)) + '" y="' + r2(MT + PH + 11) + '" text-anchor="middle">' + esc(lab) + "</text>"); });
+  B.salt.labels.forEach(function (lab, j) { o.push('<text x="' + (ML - 4) + '" y="' + r2(Y(j) + 3) + '" text-anchor="end">' + esc(lab) + "</text>"); });
+  o.push('<text class="ax" x="' + r2(ML + PW / 2) + '" y="' + (VBH - 3) + '" text-anchor="middle">Temperature (°C)</text>');
+  o.push('<text class="ax" transform="translate(9 ' + r2(MT + PH / 2) + ') rotate(-90)" text-anchor="middle">NaCl + KCl (mM)</text>');
+  cells.forEach(function (c) {
+    var t = c[0], s = c[1], n = c[2], k = c[3], cx = X(t), cy = Y(s), r = diam(n) / 2;
+    var label = panelName(kind, panel).replace(/C_sat/g, "Csat") + ", " + condText(B, t, s) + ": " + n + " records";
+    var bubble = fam ? (n >= B.min_n ? '<circle class="bub" cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '"/>' : '<circle class="ring fam" cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '"/>')
+      : pieSvg(cx, cy, r, k / n, n, B.min_n);
+    o.push('<g class="cell" tabindex="0" role="button" data-p="' + pi + '" data-t="' + t + '" data-s="' + s + '" aria-label="' + esc(label) + '">' +
+      '<rect class="hit" x="' + r2(cx - U / 2) + '" y="' + r2(cy - U / 2) + '" width="' + U + '" height="' + U + '" rx="3"/>' + bubble + "</g>");
+  });
+  o.push("</svg>");
+  return o.join("");
+}
+
+function sourceHtml(D, B) {
+  return D.source.map(function (p, i) {
+    var title = p.group ? '<span class="pre">' + esc(p.group) + " ·</span> " + esc(p.label) : esc(p.label);
+    return '<div class="mapcard"><div class="mt">' + title + '</div><div class="ms">' + fmt(p.plotted) + (p.plotted < p.records ? " of " + fmt(p.records) : "") + " records · " +
+      pct(p.positive, p.plotted) + "% phase separation</div>" + mapSvg(B, p, i, "source") + "</div>";
+  }).join("");
+}
+function scansHtml(scans, total) {
+  var mx = scans[0][1];
+  return '<div class="scans wide"><h3>C<sub>sat</sub> scans</h3><div class="sub">Conditions varied across the ' + fmt(total) + " rows</div>" + scans.map(function (r) {
+    return '<div class="sr"><span>' + esc(r[0]) + '</span><span class="sb" style="width:' + r2(100 * r[1] / mx) + '%"></span><span class="n">' + fmt(r[1]) + "</span></div>";
+  }).join("") + "</div>";
+}
+function familyHtml(D, B) {
+  var cards = D.family.map(function (p, i) {
+    var chip = p.id === "csat" ? "C<sub>sat</sub> · " + fmt(p.plotted) + " with temperature" : esc(p.label) + " · " + fmt(p.plotted) + " records";
+    return '<div class="mapcard"><div class="tag ' + p.id + '">' + chip + '</div><div class="ms">' + pct(p.core, p.plotted) + "% in the core region</div>" + mapSvg(B, p, i, "family") + "</div>";
+  }).join("");
+  return cards + scansHtml(D.csat_scans, D.family[3].records);
+}
+
+// legend bubbles are drawn at the pixel scale s of the rendered maps
+function legendHtml(kind, s, B) {
+  var o = ["<span class=\"lg\"><b>records</b></span>"];
+  [10, 100, 1000].forEach(function (n) {
+    var r = diam(n) * s / 2, w = 2 * r + 2;
+    o.push('<span class="lg"><svg width="' + r2(w) + '" height="' + r2(w) + '" viewBox="0 0 ' + r2(w) + " " + r2(w) + '"><circle class="gb" cx="' + r2(w / 2) + '" cy="' + r2(w / 2) + '" r="' + r2(r) + '"/></svg>' + fmt(n) + "</span>");
+  });
+  var rr = diam(5) * s / 2, ww = 2 * rr + 2;
+  o.push('<span class="lg"><svg width="' + r2(ww) + '" height="' + r2(ww) + '" viewBox="0 0 ' + r2(ww) + " " + r2(ww) + '"><circle class="ring" cx="' + r2(ww / 2) + '" cy="' + r2(ww / 2) + '" r="' + r2(rr) + '"/></svg>n &lt; ' + B.min_n + "</span>");
+  if (kind === "source") {
+    o.push('<span class="lg"><b>phase separation</b></span>');
+    o.push('<span class="lg"><svg width="18" height="18" viewBox="0 0 18 18">' + pieSvg(9, 9, 8, 0.62, 99, 10) + '</svg></span>');
+    o.push('<span class="lg"><i class="sw" style="background:var(--ps)"></i>observed</span><span class="lg"><i class="sw" style="background:var(--nops)"></i>not observed</span>');
+  } else {
+    o.push('<span class="lg"><svg width="22" height="14" viewBox="0 0 22 14"><rect class="core" x="1" y="1" width="20" height="12"/></svg>core region</span>');
+  }
+  return o.join("");
+}
+
+// text shown on hover and in the detail panel
+function cellTip(B, kind, panel, c) {
+  var t = c[0], s = c[1], n = c[2], k = c[3], l3;
+  if (kind === "family" && panel.id === "csat") l3 = fmt(n) + " rows";
+  else l3 = fmt(n) + " records · " + pct(k, n) + "% phase separation";
+  if (n < B.min_n) l3 += " (fewer than " + B.min_n + ")";
+  return [panelName(kind, panel), condText(B, t, s), l3];
+}
+function hashFor(kind, p) { return kind === "source" ? "hl=" + p.hl + "&csat=hide" : p.hash + "&by=system"; }
+function detailHtml(B, kind, p, c) {
+  var t = c[0], s = c[1], n = c[2], k = c[3], np = c[4], npap = c[5], top = c[6], isC = kind === "family" && p.id === "csat";
+  var st = function (v, l) { return '<div class="stat"><b>' + v + "</b><span>" + l + "</span></div>"; };
+  var o = ["<h3>" + csatH(panelName(kind, p)) + '</h3><p class="where">' + esc(condText(B, t, s)) + "</p>"];
+  o.push('<div class="stats">' + st(fmt(n), isC ? "rows" : "records") + (isC ? "" : st(fmt(k) + " (" + pct(k, n) + "%)", "phase separation") + st(fmt(n - k), "no phase separation")) +
+    st(fmt(np), np === 1 ? "protein" : "proteins") + st(fmt(npap), npap === 1 ? "publication" : "publications") + "</div>");
+  if (isC) o.push('<p class="more" style="margin:0 0 10px">Saturation-concentration rows are measured values and have no binary outcome.</p>');
+  if (n < B.min_n) o.push('<p class="more" style="margin:0 0 10px">Fewer than ' + B.min_n + " records in this bin.</p>");
+  o.push('<p class="sub">Most frequent proteins</p><div class="tw"><table class="tbl"><thead><tr><th>Protein</th><th>UniProt</th><th class="num">Records</th></tr></thead><tbody>' +
+    top.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="acc">' + (r[1] ? esc(r[1]) : "—") + '</td><td class="num">' + fmt(r[2]) + "</td></tr>"; }).join("") + "</tbody></table></div>");
+  if (np > top.length) o.push('<p class="more">and ' + fmt(np - top.length) + " more</p>");
+  var what = kind === "source" ? (p.hl === "llpsdb" ? "Highlights all LLPSDB v2 records (download files, website-only rows and phase-diagram tables)." : "Highlights the " + p.label + " records.")
+    : "Shows the " + FAMWHAT[p.id] + " records.";
+  o.push('<div class="acts"><button type="button" class="btn primary" data-hash="' + esc(hashFor(kind, p)) + '">Open in the Atlas</button><span class="note">' + csatH(what) +
+    " Temperature and salt bins cannot be set from a link.</span></div>");
+  return o.join("");
+}
+
+// cumulative-records curve
+var CVW = 340, CVH = 232, CL = 46, CT = 10, CPW = 282, CPH = 176;
+function curveModel(P) {
+  var cum = [], t = 0;
+  P.rank.forEach(function (r) { t += r[3]; cum.push(t); });
+  return { N: P.rank.length, tot: t, cum: cum };
+}
+function curvePt(M, i) { return [CL + ((i + 1) / M.N) * CPW, CT + CPH - (M.cum[i] / M.tot) * CPH]; }
+function nearestRank(frac, N) { return Math.max(0, Math.min(N - 1, Math.round(frac * N) - 1)); }
+function curveTip(P, M, i) {
+  var r = P.rank[i];
+  return ["Top " + fmt(i + 1) + " of " + fmt(M.N) + " proteins (" + pct1(100 * (i + 1) / M.N) + "%) hold " + pct1(100 * M.cum[i] / M.tot) + "% of records",
+    "#" + fmt(i + 1) + " " + r[0] + ": " + fmt(r[2]) + " distinct condition combination" + (r[2] === 1 ? "" : "s") + ", " + fmt(r[3]) + " record" + (r[3] === 1 ? "" : "s")];
+}
+function curveSvg(P, M) {
+  var d = "M" + CL + " " + (CT + CPH), i, pt;
+  for (i = 0; i < M.N; i++) { pt = curvePt(M, i); d += "L" + r2(pt[0]) + " " + r2(pt[1]); }
+  var nd = P.deep, mp = curvePt(M, nd - 1), mx = mp[0], my = mp[1], bx = CT + CPH;
+  var o = ['<svg class="cv" id="cvsvg" viewBox="0 0 ' + CVW + " " + CVH + '" role="group" aria-label="Cumulative share of records across proteins ranked by number of condition combinations">'];
+  o.push('<path class="axl" d="M' + CL + " " + CT + "V" + bx + "H" + (CL + CPW) + '"/>');
+  o.push('<path class="diag" d="M' + CL + " " + bx + "L" + (CL + CPW) + " " + CT + '"/>');
+  o.push('<path class="guide" d="M' + r2(mx) + " " + bx + "V" + r2(my) + "H" + CL + '"/>');
+  o.push('<path class="line" d="' + d + '"/>');
+  o.push('<circle class="mk" cx="' + r2(mx) + '" cy="' + r2(my) + '" r="3.6"/>');
+  [[0, "0"], [0.5, "50%"], [1, "100%"]].forEach(function (tk) {
+    o.push('<text x="' + r2(CL + tk[0] * CPW) + '" y="' + (bx + 11) + '" text-anchor="' + (tk[0] === 0 ? "start" : tk[0] === 1 ? "end" : "middle") + '">' + tk[1] + "</text>");
+    if (tk[0] > 0) o.push('<text x="' + (CL - 5) + '" y="' + r2(bx - tk[0] * CPH + 3) + '" text-anchor="end">' + tk[1] + "</text>");
+  });
+  o.push('<text class="em" x="' + r2(mx) + '" y="' + (bx + 11) + '" text-anchor="middle">' + pct(nd, M.N) + "%</text>");
+  o.push('<text class="em" x="' + (CL - 5) + '" y="' + r2(my + 3) + '" text-anchor="end">' + pct(M.cum[nd - 1], M.tot) + "%</text>");
+  o.push('<text class="ax" x="' + r2(CL + CPW / 2) + '" y="' + (CVH - 4) + '" text-anchor="middle">proteins, ranked</text>');
+  o.push('<text class="ax" transform="translate(10 ' + r2(CT + CPH / 2) + ') rotate(-90)" text-anchor="middle">cumulative share of records</text>');
+  o.push('<line class="curl" id="cvl" x1="0" y1="' + CT + '" x2="0" y2="' + bx + '" visibility="hidden"/><circle class="cur" id="cvc" r="3.6" cx="0" cy="0" visibility="hidden"/>');
+  o.push('<rect id="cvhit" x="' + CL + '" y="' + CT + '" width="' + CPW + '" height="' + CPH + '" tabindex="0" role="slider" aria-label="Proteins ranked by distinct condition combinations" aria-valuemin="1" aria-valuemax="' + M.N + '" aria-valuenow="1"/>');
+  o.push("</svg>");
+  return o.join("");
+}
+function curveStatsHtml(P) {
+  var st = function (v, l) { return '<div class="stat"><b>' + v + "</b><span>" + l + "</span></div>"; };
+  return st(fmt(P.n), "proteins with temperature, salt, pH and concentration reported") +
+    st(fmt(P.deep) + " (" + pct(P.deep, P.n) + "%)", "tested under at least 10 distinct condition combinations") +
+    st(pct(P.deep_record_share, 1) + "%", "of the " + fmt(P.records) + " records come from those proteins") +
+    st(pct(P.one_combination_share, 1) + "%", "of proteins have a single combination");
+}
+/*PURE-END*/
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, B = null, view = "source", sel = null, CM = null, lastH = 0, cidx = {};
+
+  function postHeight() {
+    if (!window.OP || !OP.embedded) return;
+    var h = Math.ceil(document.body.getBoundingClientRect().height);
+    if (h && h !== lastH) { lastH = h; parent.postMessage({ openphase: "height", h: h }, "*"); }
+  }
+
+  function hideTip() { $("tip").hidden = true; }
+  function showTip(lines, ev) {
+    var tip = $("tip"), fig = $("fig").getBoundingClientRect();
+    tip.textContent = "";
+    lines.forEach(function (l, i) { var d = document.createElement("div"); if (i === 0) d.className = "t1"; d.textContent = l; tip.appendChild(d); });
+    tip.hidden = false;
+    var x = ev.clientX - fig.left + 14, y = ev.clientY - fig.top + 16, w = tip.offsetWidth;
+    if (x + w > fig.width - 4) x = Math.max(4, ev.clientX - fig.left - w - 14);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+
+  function panelsOf(v) { return v === "source" ? D.source : D.family; }
+  function buildIndex() {
+    ["source", "family"].forEach(function (v) {
+      cidx[v] = panelsOf(v).map(function (p) { var m = {}; p.cells.forEach(function (c) { m[c[0] + "," + c[1]] = c; }); return m; });
+    });
+  }
+
+  function drawLegend() {
+    var svg = $("maps").querySelector("svg.map"), s = svg ? svg.getBoundingClientRect().width / VBW : 1;
+    $("legend").innerHTML = legendHtml(view, s || 1, B);
+  }
+  function placeholder() {
+    sel = null;
+    $("detail").innerHTML = '<p class="hint">Click a bubble to see how many records, proteins and publications fall in that temperature and salt bin.</p>';
+  }
+  function renderView() {
+    hideTip(); placeholder();
+    $("maps").className = "maps" + (view === "family" ? " fam" : "");
+    $("maps").innerHTML = view === "source" ? sourceHtml(D, B) : familyHtml(D, B);
+    Array.prototype.forEach.call($("view").querySelectorAll("button"), function (b) {
+      var on = b.getAttribute("data-view") === view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    drawLegend();
+  }
+
+  function select(g) {
+    var pi = +g.getAttribute("data-p"), t = +g.getAttribute("data-t"), s = +g.getAttribute("data-s");
+    var c = cidx[view][pi][t + "," + s], p = panelsOf(view)[pi];
+    if (!c) return;
+    Array.prototype.forEach.call($("maps").querySelectorAll(".cell.sel"), function (n) { n.classList.remove("sel"); });
+    g.classList.add("sel"); sel = { p: pi, t: t, s: s };
+    $("detail").innerHTML = detailHtml(B, view, p, c);
+    try { $("detail").scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
+
+  function bind() {
+    $("view").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button[data-view]") : null;
+      if (b && b.getAttribute("data-view") !== view) { view = b.getAttribute("data-view"); renderView(); }
+    });
+    var maps = $("maps");
+    maps.addEventListener("click", function (e) { var g = e.target.closest && e.target.closest(".cell"); if (g) select(g); });
+    maps.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var g = e.target.closest && e.target.closest(".cell"); if (g) { e.preventDefault(); select(g); }
+    });
+    maps.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var g = e.target.closest && e.target.closest(".cell");
+      if (!g) { hideTip(); return; }
+      var c = cidx[view][+g.getAttribute("data-p")][g.getAttribute("data-t") + "," + g.getAttribute("data-s")];
+      if (c) showTip(cellTip(B, view, panelsOf(view)[+g.getAttribute("data-p")], c), e);
+    });
+    maps.addEventListener("pointerleave", hideTip);
+    $("detail").addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button[data-hash]");
+      if (b) OP.goto("#/atlas/" + b.getAttribute("data-hash"));
+    });
+    window.addEventListener("keydown", function (e) { if (e.key === "Escape") hideTip(); });
+    window.addEventListener("openphase-theme", function () { hideTip(); drawLegend(); });   // the maps use CSS variables and follow the theme by themselves
+    window.addEventListener("hashchange", applyHash);
+    if (window.ResizeObserver) { new ResizeObserver(function () { drawLegend(); }).observe(maps); }
+  }
+
+  function renderCurve() {
+    var P = D.proteins; CM = curveModel(P);
+    $("curve").innerHTML = curveSvg(P, CM);
+    $("cstats").innerHTML = curveStatsHtml(P);
+    var svg = $("cvsvg"), hit = $("cvhit"), line = $("cvl"), dot = $("cvc"), cur = P.deep - 1;
+    function show(i, ev) {
+      cur = i; var pt = curvePt(CM, i);
+      line.setAttribute("x1", pt[0]); line.setAttribute("x2", pt[0]); dot.setAttribute("cx", pt[0]); dot.setAttribute("cy", pt[1]);
+      line.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible"); hit.setAttribute("aria-valuenow", i + 1);
+      var rect = svg.getBoundingClientRect(), k = rect.width / CVW;
+      showTip(curveTip(P, CM, i), ev || { clientX: rect.left + pt[0] * k, clientY: rect.top + pt[1] * k });
+    }
+    function off() { line.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); }
+    hit.addEventListener("pointermove", function (e) {
+      var rect = svg.getBoundingClientRect(), x = (e.clientX - rect.left) / rect.width * CVW;
+      show(nearestRank((x - CL) / CPW, CM.N), e);
+    });
+    hit.addEventListener("pointerleave", off);
+    hit.addEventListener("focus", function () { show(cur); });
+    hit.addEventListener("blur", off);
+    hit.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : e.key === "PageUp" ? 10 : e.key === "PageDown" ? -10 : 0;
+      if (e.key === "Home") { e.preventDefault(); show(0); } else if (e.key === "End") { e.preventDefault(); show(CM.N - 1); }
+      else if (d) { e.preventDefault(); show(Math.max(0, Math.min(CM.N - 1, cur + d))); }
+    });
+  }
+
+  function applyHash() {
+    var m = /(?:^|[#&?\/])(?:view=)?(source|family)\b/.exec(location.hash);
+    var v = m ? m[1] : null;
+    if (v && v !== view && D) { view = v; renderView(); }
+  }
+
+  function init(data) {
+    D = data; B = Object.assign({}, D.bins, { min_n: D.bins.min_n });
+    buildIndex();
+    var m = /(?:^|[#&?\/])(?:view=)?(source|family)\b/.exec(location.hash);
+    if (m) view = m[1];
+    renderView(); renderCurve(); bind();
+    postHeight();
+  }
+
+  fetch("coverage.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(init).catch(function () {
+    $("maps").innerHTML = '<p class="err">The coverage data could not be loaded.</p>';
+    postHeight();
+  });
+  if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  window.addEventListener("load", postHeight);
+  window.addEventListener("resize", postHeight);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(postHeight);
+})();
+</script>
+</body>
+</html>

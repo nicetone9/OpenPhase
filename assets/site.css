@@ -1,0 +1,55 @@
+/* OpenPhase site: shared tokens and components. Every page of the site links this file. */
+:root{
+  --bg:#F3F6F9; --panel:#FFFFFF; --ink:#17212B; --mute:#5A6877; --line:#D9E1E8; --accent:#146DB5; --accent-ink:#FFFFFF;
+  --chip:#E8EEF3; --mid:#F1F4F7; --teal:#3E6760; --gold:#E0B060;
+  --font-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1217; --panel:#151C24; --ink:#E6ECF2; --mute:#93A1B0; --line:#26313C; --accent:#4DB4F2; --accent-ink:#08131C;
+    --chip:#1C2530; --mid:#222C37; --teal:#7FB5AB; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1217; --panel:#151C24; --ink:#E6ECF2; --mute:#93A1B0; --line:#26313C; --accent:#4DB4F2; --accent-ink:#08131C;
+  --chip:#1C2530; --mid:#222C37; --teal:#7FB5AB; color-scheme:dark;
+}
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+body{ margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--font-ui); }
+html.embed body{ background:transparent; }                       /* the shell draws the background */
+a{ color:var(--accent); }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+.wrap{ max-width:1180px; margin-inline:auto; padding:0 16px; }
+html.embed .wrap{ padding:0; }                                    /* the shell already pads the page */
+h1{ margin:0 0 4px; font-size:1.45rem; font-weight:600; letter-spacing:-0.01em; }
+h2{ margin:28px 0 6px; font-size:1.1rem; font-weight:600; letter-spacing:-0.005em; }
+h3{ margin:0; font-size:0.95rem; font-weight:600; }
+.lead{ margin:0 0 14px; color:var(--mute); font-size:0.9rem; max-width:80ch; }
+.cap{ margin:8px 2px 0; color:var(--mute); font-size:0.8rem; max-width:110ch; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; min-width:0; }
+.fig{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+.btn{ display:inline-block; font:inherit; font-size:0.84rem; text-decoration:none; color:var(--ink); background:var(--chip); border:1px solid var(--line); border-radius:8px; padding:6px 13px; cursor:pointer; }
+.btn:hover{ border-color:var(--accent); }
+.btn.primary{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.chip{ display:inline-block; font:inherit; font-size:0.8rem; color:var(--ink); background:var(--chip); border:1px solid var(--line); border-radius:99px; padding:3px 11px; cursor:pointer; text-decoration:none; }
+.chip:hover{ border-color:var(--accent); }
+.chip.on{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.seg{ display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--chip); }
+.seg button{ font:inherit; font-size:0.84rem; color:var(--ink); background:none; border:0; padding:6px 13px; cursor:pointer; }
+.seg button + button{ border-left:1px solid var(--line); }
+.seg button.on{ background:var(--accent); color:var(--accent-ink); }
+select, input[type=search], input[type=number], input[type=text]{ font:inherit; font-size:0.85rem; color:var(--ink); background:var(--mid); border:1px solid var(--line); border-radius:6px; padding:6px 8px; min-width:0; }
+.tbl{ width:100%; border-collapse:collapse; font-size:0.84rem; }
+.tbl th, .tbl td{ padding:6px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+.tbl th{ font-weight:600; font-size:0.76rem; color:var(--mute); white-space:nowrap; }
+.tbl td.num, .tbl th.num{ font-family:var(--font-data); text-align:right; white-space:nowrap; }
+.tbl tbody tr.link{ cursor:pointer; } .tbl tbody tr.link:hover{ background:var(--mid); }
+.stat b{ display:block; font-family:var(--font-data); font-size:1.25rem; font-weight:500; line-height:1.2; }
+.stat span{ font-size:0.78rem; color:var(--mute); }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:0; font-size:0.82rem; }
+.kv dt{ color:var(--mute); } .kv dd{ margin:0; font-family:var(--font-data); font-size:0.78rem; overflow-wrap:anywhere; }
+.detail{ background:var(--mid); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:0.84rem; }
+.detail h3{ margin-bottom:6px; }

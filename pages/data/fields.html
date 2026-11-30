@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fields</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js"></script>
+<style>
+  :root{ --map-base:#D2D7DD; }                                              /* the grey of "all records" */
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --map-base:#3A4753; } }
+  :root[data-theme="dark"]{ --map-base:#3A4753; }
+
+  .wrap{ padding-top:16px; padding-bottom:32px; }
+  .muted{ color:var(--mute); }
+  sub{ font-size:0.75em; line-height:0; }
+
+  .bar{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 6px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .bar input[type=search]{ flex:1 1 200px; max-width:320px; }
+  .sheetcap{ margin:2px 2px 12px; color:var(--mute); font-size:0.8rem; min-height:1.2em; }
+
+  .main{ display:grid; gap:16px; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); align-items:start; }
+  @media (max-width:860px){
+    .main{ grid-template-columns:minmax(0,1fr); }
+    .view{ order:-1; }
+  }
+
+  /* catalogue */
+  .cat{ padding:0; overflow:hidden; }
+  .catscroll{ position:relative; max-height:900px; overflow-y:auto; padding:6px 12px 14px; }
+  @media (max-width:860px){ .catscroll{ max-height:520px; } }
+  .sh{ margin:14px 0 2px; font-size:0.74rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--mute); }
+  .sh:first-child{ margin-top:6px; }
+  .gh{ display:flex; align-items:baseline; gap:8px; margin:10px 2px 4px; font-size:0.86rem; font-weight:600; }
+  .gh small{ font:400 0.72rem var(--font-data); color:var(--mute); white-space:nowrap; }
+  .thumbs{ display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; }
+  .th{ display:flex; flex-direction:column; gap:3px; min-width:0; padding:4px; font:inherit; color:inherit; text-align:left; background:var(--panel); border:1px solid transparent; border-radius:8px; cursor:pointer; }
+  .th:hover{ border-color:var(--line); }
+  .th[aria-pressed="true"]{ border-color:var(--accent); background:var(--mid); }
+  .th canvas{ display:block; width:100%; height:auto; aspect-ratio:1/1; border-radius:5px; }
+  .th .cap2{ display:flex; gap:5px; align-items:baseline; min-width:0; }
+  .th .tn{ font:500 0.68rem var(--font-data); color:var(--mute); flex:none; }
+  .th .tl{ font-size:0.72rem; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+  .none{ padding:24px 8px; color:var(--mute); font-size:0.86rem; }
+
+  /* viewer */
+  .view{ display:flex; flex-direction:column; gap:12px; }
+  .vh{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .vh h2{ margin:0; overflow-wrap:anywhere; }
+  .nchip{ flex:none; font:500 0.8rem var(--font-data); background:var(--chip); border:1px solid var(--line); border-radius:6px; padding:1px 8px; }
+  .vsub{ margin:-6px 0 0; color:var(--mute); font-size:0.82rem; }
+  .mapbox{ position:relative; width:100%; max-width:640px; margin-inline:auto; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel); }
+  .mapbox canvas{ display:block; width:100%; height:auto; aspect-ratio:1/1; cursor:grab; }
+  .mapbox canvas.grab{ cursor:grabbing; }
+  .zoom{ position:absolute; right:8px; top:8px; display:flex; flex-direction:column; gap:4px; }
+  .zoom .btn{ width:30px; padding:3px 0; text-align:center; line-height:1.2; background:var(--panel); }
+  .hint{ position:absolute; left:10px; bottom:8px; font-size:0.7rem; color:var(--mute); pointer-events:none; }
+  .legend{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:0.82rem; }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .sw{ display:inline-block; width:11px; height:11px; border-radius:50%; flex:none; }
+  .sw.ring{ background:transparent !important; border:2px solid; width:11px; height:11px; }
+  .sw.grey{ background:var(--map-base); }
+  .kvs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:6px 28px; }
+  .detail p{ margin:0 0 4px; }
+  .detail p:last-child{ margin-bottom:0; }
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn[disabled]{ opacity:0.45; cursor:default; }
+
+  /* table */
+  .tblwrap{ padding:6px 10px; overflow-x:auto; }
+  .tbl th button{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; white-space:nowrap; }
+  .tbl th button:hover{ color:var(--ink); }
+  .tbl th .ar{ display:inline-block; width:1em; color:var(--accent); }
+  .tbl td.sub{ white-space:nowrap; }
+  .tbl td .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:-0.5px; }
+  .tbl td .dot.ring{ background:transparent !important; border:2px solid; width:9px; height:9px; }
+  .tbl tbody tr.sel{ background:var(--chip); box-shadow:inset 3px 0 0 var(--accent); }
+  .tbl td.wide{ min-width:12rem; }
+  .tools{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 8px; }
+  #count{ font-size:0.8rem; color:var(--mute); }
+  a.lnk{ color:var(--accent); cursor:pointer; text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="lead" id="lead" style="margin-top:0">Colour the Atlas by any record field: 388 subsets in 8 sheets, each drawn on the map of all 11,439 records.</p>
+
+  <div class="bar">
+    <div class="chips" id="sheets" role="group" aria-label="Sheet"></div>
+    <input type="search" id="q" placeholder="Search subsets, groups, sources" aria-label="Search subsets">
+  </div>
+  <p class="sheetcap" id="sheetcap"></p>
+
+  <div class="main">
+    <section class="card cat" aria-label="Subsets">
+      <div class="catscroll" id="catscroll"><div class="none" id="loading">Loading the map and 388 subsets.</div></div>
+    </section>
+
+    <section class="card view" id="view" hidden>
+      <div class="vh"><span class="nchip" id="vNum"></span><h2 id="vTitle"></h2></div>
+      <p class="vsub" id="vSub"></p>
+      <div class="mapbox">
+        <canvas id="big" role="img" aria-label="t-SNE map of the 11,439 records with the selected subset in colour"></canvas>
+        <div class="zoom">
+          <button class="btn" id="zin" type="button" aria-label="Zoom in">+</button>
+          <button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button>
+          <button class="btn" id="zfit" type="button" aria-label="Reset the view" title="Reset the view">&#8634;</button>
+        </div>
+        <div class="hint">Drag to pan. Ctrl or Cmd + scroll to zoom.</div>
+      </div>
+      <div class="legend" id="vLegend"></div>
+      <div class="kvs"><dl class="kv" id="kv1"></dl><dl class="kv" id="kv2"></dl></div>
+      <div class="detail" id="vNote"></div>
+      <div class="acts">
+        <button class="btn" id="prev" type="button">&larr; Previous</button>
+        <button class="btn" id="next" type="button">Next &rarr;</button>
+        <button class="btn primary" id="atlas" type="button" hidden>Open in the Atlas</button>
+      </div>
+    </section>
+  </div>
+
+  <h2>All subsets</h2>
+  <div class="tools"><span id="count"></span></div>
+  <div class="card tblwrap"><table class="tbl" id="tbl"><thead><tr id="thr"></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="cap">Agreement is the share of a record's 15 nearest map neighbours that are in the same subset, rescaled so that 0 is as mixed as chance and 1 is fully segregated. Map area is the share of the occupied cells of a 40 &times; 40 grid that hold the subset. Positives is the share of labelled records that show phase separation. For protein-level tool sets (no conditions), Proteins is the count listed in the Atlas. Open rings mark records whose value is not given. Records of multi-protein, RNA-only and DNA-only systems are not on this map; they are in the <a class="lnk" id="sysLink" role="link" tabindex="0">Systems view</a> of the Atlas.</p>
+  <noscript><p class="cap">This page needs JavaScript.</p></noscript>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var SHORT = { 1: "System & sequence", 2: "Proteins", 3: "Label & readout", 4: "T, pH, conc.", 5: "Salts", 6: "Crowders & buffers", 7: "Nucleic acids", 8: "Provenance" };
+
+  // <decode>
+  /* members of a subset: either a base64 bit set (bit i = record i) or a plain list of record indices */
+  function decodeIdx(p, n) {
+    if (p.idx) return Int32Array.from(p.idx);
+    var bin = atob(p.bits), out = [];
+    for (var i = 0; i < n; i++) if ((bin.charCodeAt(i >> 3) >> (i & 7)) & 1) out.push(i);
+    return Int32Array.from(out);
+  }
+  // </decode>
+
+  var D, N, X, Y, x0, x1, y0, y1;
+  var P = [], byNum = new Map(), NOTES = new Map();
+  var state = { sheet: 0, q: "", cur: null, sortKey: "number", sortDir: 1 };
+  var thumbEls = new Map(), rows = [], dotEls = [];
+
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function isDark() { return window.OP ? OP.theme() === "dark" : false; }
+  function theme() { return isDark() ? "dark" : "light"; }
+  function cssv(name) { return window.OP ? OP.css(name) : getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  /* "C_sat" is shown with a subscript */
+  function lab(text) {
+    var f = document.createDocumentFragment(), parts = String(text).split("C_sat");
+    parts.forEach(function (t, i) { if (i) { f.append("C"); f.append(el("sub", null, "sat")); } f.append(t); });
+    return f;
+  }
+  function setLab(e, text) { e.textContent = ""; e.append(lab(text)); return e; }
+
+  /* colours: the subset colour from the table; on the dark theme the lightness is remapped (order kept) so that dark ramp steps stay visible */
+  var shadeCache = new Map();
+  function shade(hex) {
+    var key = theme() + hex, v = shadeCache.get(key);
+    if (v) return v;
+    var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d > 0) {
+      s = d / (1 - Math.abs(2 * l - 1));
+      h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h = (h * 60 + 360) % 360;
+    }
+    if (isDark()) v = "hsl(" + h.toFixed(0) + "," + (s * 100).toFixed(0) + "%," + ((0.38 + 0.55 * l) * 100).toFixed(1) + "%)";
+    else if (l > 0.82) v = "hsl(" + h.toFixed(0) + "," + (s * 100).toFixed(0) + "%,72%)";
+    else v = hex;
+    shadeCache.set(key, v);
+    return v;
+  }
+
+  /* ---------- map geometry ---------- */
+  function fitGeo(w, h, pad) {
+    var a = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+    return { a: a, bx: (w - a * (x1 - x0)) / 2 - a * x0, by: (h + a * (y1 - y0)) / 2 + a * y0, k: 1 };   // screen y = by - a*y (y up)
+  }
+  var idxCache = new Map();
+  function idxOf(p) { var v = idxCache.get(p.number); if (!v) { v = decodeIdx(p, N); idxCache.set(p.number, v); } return v; }
+
+  /* ---------- thumbnails (drawn lazily when they scroll into view) ---------- */
+  var baseCache = new Map();
+  function dotSide(W) { return Math.max(1.4 * (W / 90), W * 0.016); }
+  function baseFor(W) {
+    var key = W + "|" + theme(), cv = baseCache.get(key);
+    if (cv) return cv;
+    cv = document.createElement("canvas"); cv.width = cv.height = W;
+    var c = cv.getContext("2d"), g = fitGeo(W, W, W * 0.03), s = dotSide(W);
+    c.fillStyle = cssv("--map-base");
+    for (var i = 0; i < N; i++) c.fillRect(g.bx + g.a * X[i] - s / 2, g.by - g.a * Y[i] - s / 2, s, s);
+    baseCache.set(key, cv);
+    return cv;
+  }
+  function drawSubset(ctx, p, g, s) {
+    var idx = idxOf(p), col = shade(p.colour), i;
+    if (p.marker === "open ring") {
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, s * 0.3); ctx.beginPath();
+      var rr = s * 0.62;
+      for (i = 0; i < idx.length; i++) { var px = g.bx + g.a * X[idx[i]], py = g.by - g.a * Y[idx[i]]; ctx.moveTo(px + rr, py); ctx.arc(px, py, rr, 0, 6.2832); }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = col;
+      for (i = 0; i < idx.length; i++) ctx.fillRect(g.bx + g.a * X[idx[i]] - s / 2, g.by - g.a * Y[idx[i]] - s / 2, s, s);
+    }
+  }
+  function drawThumb(c) {
+    var css = c.clientWidth; if (!css) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5), W = Math.round(css * dpr), sig = W + "|" + theme();
+    if (c.dataset.sig === sig) return;
+    var p = byNum.get(+c.dataset.n); c.width = W; c.height = W;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(baseFor(W), 0, 0);
+    drawSubset(ctx, p, fitGeo(W, W, W * 0.03), dotSide(W) * 1.05);
+    c.dataset.sig = sig;
+  }
+  var io = null, visible = new Set();
+  function makeObserver() {
+    if (io) io.disconnect();
+    visible = new Set();
+    io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { visible.add(e.target); drawThumb(e.target); } else visible.delete(e.target); });
+    }, { root: $("catscroll"), rootMargin: "240px 0px" });
+  }
+  function redrawThumbs() { visible.forEach(drawThumb); }
+
+  /* ---------- filter ---------- */
+  function matches(p) {
+    if (state.sheet && p.sheet !== state.sheet) return false;
+    if (state.q) {
+      var h = (p._hay || (p._hay = (p.number + " " + p.subset + " " + p.group + " " + p.main_source + " " + p.pattern + " " + p.palette + " " + D.sheets[p.sheet - 1].title).toLowerCase()));
+      var terms = state.q.split(/\s+/);
+      for (var i = 0; i < terms.length; i++) if (h.indexOf(terms[i]) < 0) return false;
+    }
+    return true;
+  }
+  function filtered() { return P.filter(matches); }
+
+  /* ---------- catalogue ---------- */
+  function buildCatalogue() {
+    var box = $("catscroll"); box.textContent = ""; thumbEls.clear(); makeObserver();
+    var list = filtered();
+    if (!list.length) { box.append(el("div", "none", "No subset matches.")); return; }
+    var curSheet = -1, curGroup = null, grid = null;
+    list.forEach(function (p) {
+      if (p.sheet !== curSheet) { curSheet = p.sheet; curGroup = null; box.append(el("div", "sh", "Sheet " + p.sheet + " · " + D.sheets[p.sheet - 1].title)); }
+      var gk = p.sheet + "|" + p.group;
+      if (gk !== curGroup) {
+        curGroup = gk;
+        var nn = NOTES.get(gk), gh = el("div", "gh"); gh.append(lab(p.group));
+        if (nn) gh.append(el("small", null, "#" + nn.panels));
+        box.append(gh); grid = el("div", "thumbs"); box.append(grid);
+      }
+      var b = el("button", "th"); b.type = "button"; b.dataset.n = p.number;
+      b.title = "#" + p.number + " " + p.subset + " (" + fmt(p.records) + " records)";
+      b.setAttribute("aria-label", "#" + p.number + " " + p.subset + ", " + fmt(p.records) + " records");
+      b.setAttribute("aria-pressed", state.cur && state.cur.number === p.number ? "true" : "false");
+      var c = el("canvas"); c.dataset.n = p.number; c.width = 90; c.height = 90;
+      var cap = el("span", "cap2"); cap.append(el("span", "tn", "#" + p.number)); var tl = el("span", "tl"); setLab(tl, p.subset); cap.append(tl);
+      b.append(c, cap);
+      b.addEventListener("click", function () { select(p.number, { scrollView: true }); });
+      grid.append(b); thumbEls.set(p.number, b); io.observe(c);
+    });
+  }
+
+  /* ---------- viewer ---------- */
+  var big = $("big"), bctx = big.getContext("2d"), bw = 0, bh = 0, bdpr = 1, V = null, raf = 0;
+  function sizeBig() {
+    var r = big.getBoundingClientRect(); if (!r.width) return;
+    bdpr = Math.min(window.devicePixelRatio || 1, 2.5); bw = r.width; bh = r.height;
+    big.width = Math.round(bw * bdpr); big.height = Math.round(bh * bdpr);
+    V = fitGeo(bw, bh, 12);
+    big.style.touchAction = "auto"; drawBig();
+  }
+  function resetView() { V = fitGeo(bw, bh, 12); big.style.touchAction = "auto"; drawBig(); }
+  function zoomAt(cx, cy, f) {
+    var k2 = Math.min(40, Math.max(1, V.k * f)); f = k2 / V.k; if (f === 1) return;
+    V.a *= f; V.bx = cx - (cx - V.bx) * f; V.by = cy - (cy - V.by) * f; V.k = k2;
+    big.style.touchAction = V.k > 1 ? "none" : "auto"; schedule();
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawBig(); }); }
+  function drawBig() {
+    var p = state.cur; if (!p || !bw || !V) return;
+    var ctx = bctx; ctx.setTransform(bdpr, 0, 0, bdpr, 0, 0); ctx.clearRect(0, 0, bw, bh);
+    var r = Math.min(4.2, 1.55 * Math.pow(V.k, 0.42)), i, px, py;
+    ctx.fillStyle = cssv("--map-base"); ctx.beginPath();
+    for (i = 0; i < N; i++) {
+      px = V.bx + V.a * X[i]; py = V.by - V.a * Y[i];
+      if (px < -6 || px > bw + 6 || py < -6 || py > bh + 6) continue;
+      ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 6.2832);
+    }
+    ctx.fill();
+    var idx = idxOf(p), col = shade(p.colour), ring = p.marker === "open ring";
+    if (ring) { ctx.strokeStyle = col; ctx.lineWidth = 1.2; } else ctx.fillStyle = col;
+    ctx.beginPath();
+    var rs = ring ? r + 0.9 : r + 0.15;
+    for (i = 0; i < idx.length; i++) {
+      var j = idx[i]; px = V.bx + V.a * X[j]; py = V.by - V.a * Y[j];
+      if (px < -6 || px > bw + 6 || py < -6 || py > bh + 6) continue;
+      ctx.moveTo(px + rs, py); ctx.arc(px, py, rs, 0, 6.2832);
+    }
+    if (ring) ctx.stroke(); else ctx.fill();
+  }
+  (function pointer() {
+    var drag = null;
+    big.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" && V.k <= 1) return;
+      drag = { x: e.clientX, y: e.clientY }; big.setPointerCapture(e.pointerId); big.classList.add("grab");
+    });
+    big.addEventListener("pointermove", function (e) {
+      if (!drag) return; V.bx += e.clientX - drag.x; V.by += e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; schedule();
+    });
+    function end(e) { if (!drag) return; drag = null; big.classList.remove("grab"); }
+    big.addEventListener("pointerup", end); big.addEventListener("pointercancel", end);
+    big.addEventListener("wheel", function (e) {
+      if (!(e.ctrlKey || e.metaKey)) return;                    // plain scrolling still scrolls the page
+      e.preventDefault(); var r = big.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.01));
+    }, { passive: false });
+    big.addEventListener("dblclick", function (e) { var r = big.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
+    $("zin").addEventListener("click", function () { zoomAt(bw / 2, bh / 2, 1.6); });
+    $("zout").addEventListener("click", function () { zoomAt(bw / 2, bh / 2, 1 / 1.6); });
+    $("zfit").addEventListener("click", resetView);
+  })();
+
+  function kvRow(dl, k, v) { dl.append(el("dt", null, k), el("dd", null, v)); }
+  function pf(x, d) { return x.toFixed(d); }
+  function showDetail(p) {
+    $("view").hidden = false;
+    $("vNum").textContent = "#" + p.number;
+    setLab($("vTitle"), p.subset);
+    var sub = $("vSub"); sub.textContent = ""; sub.append(lab(p.group + " · sheet " + p.sheet + ", " + D.sheets[p.sheet - 1].title));
+    var lg = $("vLegend"); lg.textContent = "";
+    var s1 = el("span"), sw = el("i", "sw" + (p.marker === "open ring" ? " ring" : "")); sw.style.background = shade(p.colour); sw.style.borderColor = shade(p.colour);
+    s1.append(sw, el("b", null, fmt(p.records)), document.createTextNode(" records in colour (" + pf(p.pct, 1) + "%)")); lg.append(s1);
+    var s2 = el("span"); s2.append(el("i", "sw grey"), document.createTextNode("all " + fmt(N) + " records")); lg.append(s2);
+    if (p.marker === "open ring") { var s3 = el("span", "muted", "open ring: value not given"); lg.append(s3); }
+    var a = $("kv1"), b = $("kv2"); a.textContent = ""; b.textContent = "";
+    kvRow(a, "Records", fmt(p.records) + " (" + pf(p.pct, 1) + "% of all)");
+    kvRow(a, "Proteins", p.proteins ? fmt(p.proteins) : "–");
+    kvRow(a, "Papers", fmt(p.papers));
+    kvRow(a, "Positives", p.positives_pct == null ? "no binary label" : pf(p.positives_pct, 1) + "% of labelled");
+    kvRow(a, "Main source", p.main_source + " (" + pf(p.main_source_pct, 1) + "%)");
+    kvRow(a, "Top paper", pf(p.top_paper_pct, 1) + "% of the subset");
+    kvRow(b, "Neighbours", pf(p.neighbours_pct, 1) + "% in the subset (chance " + pf(p.chance_pct, 1) + "%)");
+    kvRow(b, "Agreement", pf(p.agreement, 3));
+    kvRow(b, "Map area", pf(p.map_area_pct, 1) + "% of occupied cells");
+    kvRow(b, "Pattern", p.pattern);
+    kvRow(b, "Palette", p.palette);
+    var nn = NOTES.get(p.sheet + "|" + p.group), note = $("vNote"); note.textContent = "";
+    var h = el("h3"); h.append(lab(p.group)); note.append(h);
+    if (nn) { note.append(el("p", null, nn.text)); note.append(el("p", "muted", "Subsets #" + nn.panels + " · palette: " + nn.palette)); }
+    var ab = $("atlas");
+    if (p.atlas) {
+      ab.hidden = false; setLab(ab, p.atlas_kind === "group" ? "Open in the Atlas, coloured by " + p.group : "Open in the Atlas");
+      ab.title = p.atlas_kind === "group" ? "Opens the Atlas coloured by this field; the other levels of the field are shown too." : "Opens the Atlas with this subset selected.";
+    } else ab.hidden = true;
+    var list = filtered(), pos = list.findIndex(function (q) { return q.number === p.number; });
+    $("prev").disabled = pos <= 0; $("next").disabled = pos < 0 || pos >= list.length - 1;
+    if (bw) drawBig(); else sizeBig();
+  }
+
+  function select(n, o) {
+    o = o || {};
+    var p = byNum.get(n); if (!p) return;
+    var old = state.cur; state.cur = p;
+    if (old && thumbEls.has(old.number)) thumbEls.get(old.number).setAttribute("aria-pressed", "false");
+    var tb = thumbEls.get(n); if (tb) tb.setAttribute("aria-pressed", "true");
+    if (old && old._tr) old._tr.classList.remove("sel");
+    if (p._tr) p._tr.classList.add("sel");
+    showDetail(p);
+    if (o.scrollCat && tb) { var sc = $("catscroll"); sc.scrollTo({ top: tb.offsetTop - sc.clientHeight / 2 + tb.offsetHeight / 2 }); }
+    if (o.scrollView) { var v = $("view").getBoundingClientRect(); if (v.top < 0 || v.top > window.innerHeight * 0.6) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  }
+  function step(d) {
+    var list = filtered(), pos = list.findIndex(function (q) { return state.cur && q.number === state.cur.number; }), q = list[pos + d];
+    if (q) select(q.number, { scrollCat: true });
+  }
+  $("prev").addEventListener("click", function () { step(-1); });
+  $("next").addEventListener("click", function () { step(1); });
+  $("atlas").addEventListener("click", function () { var p = state.cur; if (p && p.atlas && window.OP) OP.goto("#/atlas/" + p.atlas); });
+  (function () { var f = function () { if (window.OP) OP.goto("#/data/systems"); }; var s = $("sysLink"); s.addEventListener("click", f); s.addEventListener("keydown", function (e) { if (e.key === "Enter") f(); }); })();
+  document.addEventListener("keydown", function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); } else if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
+  });
+
+  /* ---------- table ---------- */
+  var COLS = [
+    { k: "number", h: "#", num: 1, v: function (p) { return p.number; }, f: function (p) { return String(p.number); } },
+    { k: "sheet", h: "Sheet", num: 1, v: function (p) { return p.sheet; }, f: function (p) { return String(p.sheet); } },
+    { k: "group", h: "Group", wide: 1, v: function (p) { return p.group; }, f: function (p) { return p.group; } },
+    { k: "subset", h: "Subset", sub: 1, v: function (p) { return p.subset; }, f: function (p) { return p.subset; } },
+    { k: "records", h: "Records", num: 1, v: function (p) { return p.records; }, f: function (p) { return fmt(p.records); } },
+    { k: "pct", h: "% of records", num: 1, v: function (p) { return p.pct; }, f: function (p) { return pf(p.pct, 1); } },
+    { k: "proteins", h: "Proteins", num: 1, v: function (p) { return p.proteins; }, f: function (p) { return p.proteins ? fmt(p.proteins) : "–"; } },
+    { k: "papers", h: "Papers", num: 1, v: function (p) { return p.papers; }, f: function (p) { return fmt(p.papers); } },
+    { k: "positives_pct", h: "Positives %", num: 1, v: function (p) { return p.positives_pct == null ? -1 : p.positives_pct; }, f: function (p) { return p.positives_pct == null ? "–" : pf(p.positives_pct, 1); } },
+    { k: "main_source", h: "Main source", v: function (p) { return p.main_source; }, f: function (p) { return p.main_source + " " + pf(p.main_source_pct, 0) + "%"; } },
+    { k: "agreement", h: "Agreement", num: 1, v: function (p) { return p.agreement; }, f: function (p) { return pf(p.agreement, 3); } },
+    { k: "map_area_pct", h: "Map area %", num: 1, v: function (p) { return p.map_area_pct; }, f: function (p) { return pf(p.map_area_pct, 1); } },
+    { k: "pattern", h: "Pattern", v: function (p) { return p.pattern; }, f: function (p) { return p.pattern; } }
+  ];
+  function buildTable() {
+    var thr = $("thr"), tb = $("tb");
+    COLS.forEach(function (c) {
+      var th = el("th", c.num ? "num" : ""), b = el("button"); b.type = "button"; b.append(c.h, el("span", "ar")); b.dataset.k = c.k;
+      b.addEventListener("click", function () { if (state.sortKey === c.k) state.sortDir = -state.sortDir; else { state.sortKey = c.k; state.sortDir = c.num ? -1 : 1; } sortTable(); });
+      th.append(b); thr.append(th);
+    });
+    P.forEach(function (p) {
+      var tr = el("tr", "link"); tr.tabIndex = 0; tr.dataset.n = p.number;
+      COLS.forEach(function (c) {
+        var td = el("td", (c.num ? "num " : "") + (c.sub ? "sub" : "") + (c.wide ? "wide" : ""));
+        if (c.sub) { var d = el("i", "dot" + (p.marker === "open ring" ? " ring" : "")); d.dataset.c = p.colour; dotEls.push(d); td.append(d); td.append(lab(c.f(p))); }
+        else if (c.k === "group") td.append(lab(c.f(p)));
+        else td.textContent = c.f(p);
+        tr.append(td);
+      });
+      tr.addEventListener("click", function () { select(p.number, { scrollCat: true, scrollView: true }); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(p.number, { scrollCat: true, scrollView: true }); } });
+      p._tr = tr; rows.push(p); tb.append(tr);
+    });
+    restyleDots(); sortTable();
+  }
+  function restyleDots() { dotEls.forEach(function (d) { var c = shade(d.dataset.c); d.style.background = c; d.style.borderColor = c; }); }
+  function sortTable() {
+    var col = COLS.filter(function (c) { return c.k === state.sortKey; })[0], dir = state.sortDir;
+    var sorted = rows.slice().sort(function (a, b) {
+      var x = col.v(a), y = col.v(b), r = typeof x === "string" ? x.localeCompare(y, "en") : x - y;
+      return r ? r * dir : a.number - b.number;
+    });
+    var tb = $("tb"); sorted.forEach(function (p) { tb.append(p._tr); });
+    document.querySelectorAll("#thr button").forEach(function (b) { b.querySelector(".ar").textContent = b.dataset.k === state.sortKey ? (dir > 0 ? "▲" : "▼") : ""; });
+  }
+  function applyFilter() {
+    var n = 0;
+    P.forEach(function (p) { var ok = matches(p); p._tr.hidden = !ok; if (ok) n++; });
+    $("count").textContent = "Showing " + fmt(n) + " of " + fmt(P.length) + " subsets";
+    var cap = $("sheetcap");
+    cap.textContent = state.sheet ? "Sheet " + state.sheet + ": " + D.sheets[state.sheet - 1].title + " (" + n + " subsets)" : "All 8 sheets";
+    buildCatalogue();
+    if (state.cur) {
+      var list = filtered(), pos = list.findIndex(function (q) { return q.number === state.cur.number; });
+      $("prev").disabled = pos <= 0; $("next").disabled = pos < 0 || pos >= list.length - 1;
+    }
+  }
+
+  /* ---------- controls ---------- */
+  function buildSheets() {
+    var box = $("sheets"), items = [[0, "All"]].concat(D.sheets.map(function (s) { return [s.id, s.id + " · " + SHORT[s.id]]; }));
+    items.forEach(function (it) {
+      var b = el("button", "chip" + (it[0] === state.sheet ? " on" : ""), it[1]); b.type = "button"; b.dataset.s = it[0];
+      b.title = it[0] ? D.sheets[it[0] - 1].title : "All sheets";
+      b.addEventListener("click", function () {
+        state.sheet = it[0]; box.querySelectorAll(".chip").forEach(function (c) { c.classList.toggle("on", +c.dataset.s === state.sheet); });
+        applyFilter();
+      });
+      box.append(b);
+    });
+    var t = 0; $("q").addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { state.q = $("q").value.trim().toLowerCase(); applyFilter(); }, 120); });
+  }
+
+  /* ---------- theme and size changes ---------- */
+  window.addEventListener("openphase-theme", function () { baseCache.clear(); restyleDots(); redrawThumbs(); drawBig(); });
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { if (state.cur && Math.abs(big.getBoundingClientRect().width - bw) > 0.5) sizeBig(); }).observe($("view"));
+    new ResizeObserver(function () { redrawThumbs(); }).observe($("catscroll"));
+  }
+
+  /* ---------- start ---------- */
+  fetch("fields.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (d) {
+    D = d; N = d.n;
+    X = Float32Array.from(d.x); Y = Float32Array.from(d.y);
+    x0 = Math.min.apply(null, d.x); x1 = Math.max.apply(null, d.x); y0 = Math.min.apply(null, d.y); y1 = Math.max.apply(null, d.y);
+    P = d.panels; P.forEach(function (p) { byNum.set(p.number, p); });
+    d.group_notes.forEach(function (g) { NOTES.set(g.sheet + "|" + g.group, g); });
+    var ng = new Set(P.map(function (p) { return p.sheet + "|" + p.group; })).size;
+    $("lead").textContent = "Colour the Atlas by any record field: " + P.length + " subsets in " + d.sheets.length + " sheets and " + ng + " groups, each drawn on the map of all " + fmt(N) + " records.";
+    buildSheets(); buildTable(); applyFilter();
+    var want = +new URLSearchParams(location.search).get("n");
+    select(byNum.has(want) ? want : 1, { scrollCat: false });
+  }).catch(function (err) {
+    var m = $("loading"); if (m) m.textContent = "Could not load fields.json (" + err.message + ").";
+  });
+})();
+</script>
+</body>
+</html>

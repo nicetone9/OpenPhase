@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenPhase</title>
+<meta name="description" content="OpenPhase: an atlas of biomolecular phase-separation experiments. Interactive map of 11,439 records, the data behind it, and the analyses built on it.">
+<meta property="og:title" content="OpenPhase: an atlas of biomolecular phase separation">
+<meta property="og:description" content="An interactive map of 11,439 phase-separation experiments, the data behind it, and the analyses built on it.">
+<meta property="og:image" content="https://nicetone9.github.io/OpenPhase/assets/openphase-main.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js"></script>
+<style>
+  html{ scroll-padding-top:60px; }
+  .bar{ position:sticky; top:0; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar-in{ max-width:1180px; margin-inline:auto; padding:0 16px; height:52px; display:flex; align-items:center; gap:22px; }
+  .brand{ display:flex; align-items:center; flex:none; }
+  .brand img{ height:28px; width:auto; display:block; }
+  :root[data-theme="dark"] .brand img{ filter:brightness(1.9) saturate(0.85); }
+  .tabs{ display:flex; gap:4px; height:100%; }
+  .tabs a{ display:flex; align-items:center; padding:0 14px; color:var(--mute); text-decoration:none; font-size:0.92rem; font-weight:500; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tabs a:hover{ color:var(--ink); }
+  .tabs a.on{ color:var(--ink); border-bottom-color:var(--accent); }
+  .grow{ flex:1; }
+  .ext{ color:var(--mute); text-decoration:none; font-size:0.84rem; } .ext:hover{ color:var(--accent); }
+  .theme{ font:inherit; font-size:0.95rem; line-height:1; color:var(--ink); background:var(--chip); border:1px solid var(--line); border-radius:99px; padding:6px 11px; cursor:pointer; }
+  .theme:hover{ border-color:var(--accent); }
+  .page{ max-width:1180px; margin-inline:auto; padding:18px 16px 0; }
+  .page[hidden]{ display:none; }
+  .subnav{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); margin:0 0 16px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .subnav button{ font:inherit; text-align:left; color:var(--ink); background:none; border:0; border-left:1px solid var(--line); padding:12px 18px; cursor:pointer; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .subnav button:first-child{ border-left:0; }
+  .subnav button:hover{ background:var(--mid); }
+  .subnav b{ font-size:0.95rem; font-weight:600; }
+  .subnav span{ font-size:0.78rem; color:var(--mute); line-height:1.3; }
+  .subnav button.on{ background:var(--accent); color:var(--accent-ink); }
+  .subnav button.on span{ color:inherit; opacity:0.85; }
+  @media (max-width:760px){ .subnav{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .subnav button:nth-child(odd){ border-left:0; } .subnav button:nth-child(n+3){ border-top:1px solid var(--line); } }
+  .frame{ display:block; width:100%; border:0; background:transparent; }
+  .frame.fill{ height:calc(100vh - 116px); min-height:640px; }
+  #p-data .frame.fill{ height:calc(100vh - 168px); }
+  .hero{ margin:0 0 12px; padding:0; overflow:hidden; }                   /* the image runs edge to edge of the page width */
+  .hero img{ display:block; width:100%; height:auto; }
+  footer{ max-width:1180px; margin:26px auto 0; padding:14px 16px 28px; border-top:1px solid var(--line); color:var(--mute); font-size:0.78rem; display:flex; flex-wrap:wrap; gap:4px 18px; }
+  footer a{ color:var(--mute); }
+  @media (max-width:640px){ .ext{ display:none; } .tabs a{ padding:0 9px; } .bar-in{ gap:10px; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="#/atlas" aria-label="OpenPhase"><img src="assets/openphase-wordmark.webp" alt="OpenPhase"></a>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <a href="#/atlas" data-tab="atlas">Atlas</a>
+      <a href="#/data" data-tab="data">Data</a>
+      <a href="#/design" data-tab="design">Design</a>
+    </nav>
+    <span class="grow"></span>
+    <a class="ext" href="https://github.com/nicetone9/OpenPhase">GitHub</a>
+    <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">&#9790;</button>
+  </div>
+</header>
+
+<main>
+  <!-- Atlas: the overall page and the interactive map -->
+  <section class="page" id="p-atlas" hidden>
+    <figure class="hero fig"><img src="assets/graphical-abstract.png" alt="OpenPhase: an atlas of biomolecular phase separation. Experimental records, the Atlas of 11,439 single-protein records from 419 publications, and the analyses built on it."></figure>
+    <h2 style="margin-top:22px">Explore the Atlas</h2>
+    <p class="lead">Every dot is one experiment: a protein, an optional nucleic acid and the conditions it was tested under. Records from the same publication and protein sit together; neighbours agree on the outcome within these groups, not across them. Colour, filter and search the map, or place your own experiment on it.</p>
+    <iframe class="frame fill" id="f-atlas" title="Interactive Atlas" loading="lazy"></iframe>
+    <iframe class="frame" id="f-records" style="margin-top:6px" title="Records by system and source" src="pages/atlas/records.html" loading="lazy"></iframe>
+  </section>
+
+  <!-- Data: sources, coverage, systems, fields, negatives -->
+  <section class="page" id="p-data" hidden>
+    <nav class="subnav" id="dataNav" aria-label="Data views">
+      <button type="button" data-sub="coverage"><b>Coverage</b><span>temperature and salt, by source and system family</span></button>
+      <button type="button" data-sub="fields"><b>Fields</b><span>colour the Atlas by any record field</span></button>
+      <button type="button" data-sub="systems"><b>Multi-protein systems</b><span>maps of systems with two or more proteins</span></button>
+      <button type="button" data-sub="negatives"><b>Negatives &amp; unlabelled</b><span>proteins without a positive label</span></button>
+    </nav>
+    <iframe class="frame" id="f-data" title="Data" loading="lazy"></iframe>
+  </section>
+
+  <!-- Design: guided sampling on the map -->
+  <section class="page" id="p-design" hidden>
+    <iframe class="frame" id="f-design" title="Design" loading="lazy"></iframe>
+  </section>
+</main>
+
+<footer>
+  <span>Code: MIT. The source resources of the data have different licences, see <a href="https://github.com/nicetone9/OpenPhase/tree/main/data">data/</a>.</span>
+  <span>The pages run in your browser; nothing is sent anywhere.</span>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var TABS = ["atlas", "data", "design"];
+  // pages of the Data tab: url, and whether the frame fills the window (explorer pages) or follows its content
+  // views of the Data tab; explorer pages fill the window, the others follow their content
+  var SUBS = {
+    coverage:  { url: "pages/data/coverage.html", fill: false },
+    fields:    { url: "pages/data/fields.html", fill: false },
+    systems:   { url: "records_space/?embed=systems", fill: true, hash: "mode=systems&" },
+    negatives: { url: "records_space/negatives/?embed=1", fill: true }
+  };
+  var frames = { atlas: $("f-atlas"), records: $("f-records"), data: $("f-data"), design: $("f-design") };
+  var loaded = {};   // frame -> url (without hash) currently loaded
+  var keepTop = false;
+
+  function sizeData(fill) {
+    var f = frames.data;
+    f.classList.toggle("fill", fill);
+    if (fill) f.style.height = ""; // CSS height
+  }
+
+  // put a url (+ hash) into a frame; only the hash changes -> no reload
+  function load(frame, url, hash) {
+    if (loaded[frame.id] !== url) {
+      loaded[frame.id] = url;
+      frame.src = url + (hash ? "#" + hash : "");
+    } else if (hash !== undefined) {
+      try { frame.contentWindow.location.hash = hash || ""; } catch (e) { frame.src = url + (hash ? "#" + hash : ""); }
+    }
+  }
+
+  function route() {
+    var h = (location.hash || "").replace(/^#\/?/, "");
+    var parts = h.split("/"), tab = parts[0] || "atlas", rest = parts.slice(1).join("/");
+    var prevTab = document.body.getAttribute("data-tab");
+    if (TABS.indexOf(tab) < 0) { tab = "atlas"; rest = ""; }
+    TABS.forEach(function (t) { $("p-" + t).hidden = t !== tab; });
+    if (prevTab !== tab) { document.body.setAttribute("data-tab", tab); window.scrollTo(0, 0); }
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs a"), function (a) { a.classList.toggle("on", a.dataset.tab === tab); });
+    document.title = "OpenPhase" + (tab === "atlas" ? "" : " · " + tab.charAt(0).toUpperCase() + tab.slice(1));
+
+    if (tab === "atlas") {
+      keepTop = !rest;     // a plain visit starts at the top; a link with a filter lands on the map
+      load(frames.atlas, "records_space/?embed=atlas", rest);
+      if (rest) setTimeout(function () { frames.atlas.scrollIntoView({ block: "start" }); }, 80);
+    } else if (tab === "design") {
+      load(frames.design, "pages/design/design.html", rest);
+    } else {
+      var sp = rest.split("/"), name = sp[0], extra = sp.slice(1).join("/");
+      if (name === "overview" || name === "records") { location.replace("#/atlas"); return; }   // the overview is on the Atlas page
+      var sub = SUBS[name] ? name : "coverage";
+      Array.prototype.forEach.call(document.querySelectorAll("#dataNav button"), function (b) { b.classList.toggle("on", b.dataset.sub === sub); });
+      var s = SUBS[sub];
+      if (document.body.getAttribute("data-sub") !== sub) { document.body.setAttribute("data-sub", sub); window.scrollTo(0, 0); }
+      sizeData(s.fill);
+      load(frames.data, s.url, s.hash ? s.hash + extra : extra);
+    }
+  }
+
+  // the embedded pages ask the shell to navigate and tell it how tall their content is
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (!d || !d.openphase) return;
+    if (d.openphase === "goto" && typeof d.route === "string") { location.hash = d.route; }
+    else if (d.openphase === "height" && typeof d.h === "number") {
+      [frames.data, frames.records, frames.design].forEach(function (f) {
+        if (e.source === f.contentWindow && !f.classList.contains("fill")) f.style.height = Math.max(120, d.h) + "px";
+      });
+    }
+  });
+
+  // data sub-navigation
+  $("dataNav").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-sub]"); if (b) location.hash = "#/data/" + b.dataset.sub;
+  });
+
+  // theme: the shell owns the toggle and tells the frames
+  var btn = $("themeBtn");
+  function showTheme() {
+    var t = OP.theme(); btn.textContent = t === "dark" ? "☀" : "☾";
+    btn.title = t === "dark" ? "Switch to light mode" : "Switch to dark mode"; btn.setAttribute("aria-label", btn.title);
+    Object.keys(frames).forEach(function (k) { try { frames[k].contentWindow.postMessage({ openphase: "theme", theme: t }, "*"); } catch (e) {} });
+  }
+  btn.addEventListener("click", function () { OP.setTheme(OP.theme() === "dark" ? "light" : "dark"); });
+  window.addEventListener("openphase-theme", showTheme);
+  Object.keys(frames).forEach(function (k) { frames[k].addEventListener("load", showTheme); });
+  frames.atlas.addEventListener("load", function () { if (keepTop) setTimeout(function () { window.scrollTo(0, 0); }, 60); });
+
+  window.addEventListener("hashchange", route);
+  showTheme(); route();
+})();
+</script>
+</body>
+</html>
