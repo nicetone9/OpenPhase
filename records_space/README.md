@@ -3,7 +3,7 @@
 An interactive map of 11,439 single-protein LLPS experiment records (10,663 binary records and 776 C<sub>sat</sub> records).
 Each dot is one experiment: a protein, an optional nucleic acid, and the conditions it was tested under.
 
-**Open the explorer:** <https://nicetone9.github.io/OpenPhase/records_space/>
+**[Open the interactive Atlas](https://nicetone9.github.io/OpenPhase/records_space/)**
 (or download [`index.html`](index.html) and open it in a browser; it is one self-contained file and runs entirely in the page, nothing is sent anywhere. Only the fonts are loaded from Google Fonts.)
 
 ## How the map is built

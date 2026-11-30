@@ -6,7 +6,7 @@
 
 An atlas of biomolecular phase-separation experiments, and three tasks defined on it.
 
-**[nicetone9.github.io/OpenPhase](https://nicetone9.github.io/OpenPhase/)**
+**[Explore OpenPhase: interactive Atlas, data and design](https://nicetone9.github.io/OpenPhase/)**
 
 ## Atlas
 

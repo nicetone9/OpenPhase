@@ -24,9 +24,7 @@
   .step{ font-size:0.84rem; }
   .step h3{ display:flex; gap:8px; align-items:baseline; margin-bottom:6px; }
   .step .no{ font:500 0.78rem var(--font-data); color:var(--accent-ink); background:var(--accent); border-radius:6px; padding:0 7px; }
-  .step p{ margin:0 0 6px; }
-  .eq{ font:400 0.76rem/1.55 var(--font-data); background:var(--mid); border:1px solid var(--line); border-radius:8px; padding:6px 9px; margin:6px 0; overflow-x:auto; white-space:nowrap; }
-  .step ul{ margin:4px 0 0; padding-left:18px; }
+  .step p{ margin:0; }
 
   /* controls and map */
   .bar{ display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:0 0 10px; }
@@ -64,6 +62,7 @@
   .tbl tr.link:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
 
   /* detail */
+  #detail{ margin-top:22px; }
   .dhead{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 10px; }
   .dhead h2{ margin:0; }
   .dhead .tag{ font:500 0.78rem var(--font-data); background:var(--chip); border:1px solid var(--line); border-radius:6px; padding:1px 8px; max-width:100%; overflow-wrap:anywhere; }
@@ -93,8 +92,8 @@
   .keyrow i.sw{ border-radius:50%; }
 
   /* evaluation */
-  .evgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
-  .ev{ font-size:0.84rem; } .ev h3{ margin-bottom:4px; } .ev p{ margin:0 0 6px; }
+  .evgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .ev{ font-size:0.84rem; } .ev h3{ margin-bottom:4px; } .ev p{ margin:0; }
   .reading{ margin:0; padding-left:18px; font-size:0.88rem; max-width:110ch; }
   .reading li{ margin:0 0 6px; }
   details.early{ margin-top:30px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:0; }
@@ -109,34 +108,25 @@
 <body>
 <div class="wrap">
   <h1>Condition-guided sequence perturbation</h1>
-  <p class="lead">A design starts from a protein that was measured on the Atlas, the anchor, and proposes residue substitutions that move it toward a target phase outcome (<i>y</i>&nbsp;=&nbsp;1, phase separation; <i>y</i>&nbsp;=&nbsp;0, a single phase) near a chosen place on the Atlas map. The 10,663 binary Atlas records cover only 1,299 distinct sequences, so a design edits an existing sequence within a trust radius. Eight designs are shown with the evaluation of the paper: four in the main text (Fig. 4, Table 3) and four in the supplement (Fig. S4, Table S2). Select an anchor on the map, a design in the list or a row of the table.</p>
+  <p class="lead">Eight designs move an Atlas protein toward <i>y</i>&nbsp;=&nbsp;1 (phase separation) or <i>y</i>&nbsp;=&nbsp;0 (single phase); select one on the map, list or table.</p>
 
   <h2>Method</h2>
   <div class="steps">
     <div class="card step">
       <h3><span class="no">1</span>Energy on the map</h3>
-      <p>Conditional denoising score matching on the two-dimensional Atlas coordinates <i>u</i> of the binary records. Each coordinate is perturbed to <i>&#361;</i>, with noise scale <i>&sigma;</i>&nbsp;=&nbsp;0.16 (map standard deviations), and the outcome is replaced by a null label with probability <i>q</i>&nbsp;=&nbsp;0.15. One network gives an energy <i>E</i><sub>1</sub> for the 6,613 phase-separating records, <i>E</i><sub>0</sub> for the 4,050 single-phase records and <i>E</i><sub>n</sub> for all records pooled.</p>
-      <div class="eq">L(&theta;) = E &#8214; &minus;&nabla;E<sub>&theta;</sub>(&#361; | &#375;) &minus; (u &minus; &#361;) / &sigma;&sup2; &#8214;&sup2;,&nbsp; &#361; = u + &sigma;&eta;</div>
+      <p>Score matching on Atlas coordinates gives energies <i>E</i><sub>1</sub>, <i>E</i><sub>0</sub> and <i>E</i><sub>n</sub>.</p>
     </div>
     <div class="card step">
       <h3><span class="no">2</span>Sample a location</h3>
-      <p>On a <i>G</i>&times;<i>G</i> grid (<i>G</i>&nbsp;=&nbsp;160) the density below is normalised; <i>w</i> sets the strength of outcome guidance and <i>T</i> is the sampling temperature (<i>w</i>&nbsp;=&nbsp;4, <i>T</i>&nbsp;=&nbsp;0.5; unguided: <i>w</i>&nbsp;=&nbsp;0). The log-density ratio <i>r</i>(<i>u</i>) is positive where records of phase separation are denser; its gradient, &nabla;(<i>E</i><sub>0</sub>&minus;<i>E</i><sub>1</sub>), is the arrow field on the map (reversed for <i>y</i>&nbsp;=&nbsp;0).</p>
-      <div class="eq">&pi;<sub>w</sub>(u | y) &prop; exp[ &minus;( E<sub>n</sub>(u) + w (E<sub>y</sub>(u) &minus; E<sub>n</sub>(u)) ) / T ]</div>
+      <p>Draw from the guided density (<i>w</i>&nbsp;=&nbsp;4, <i>T</i>&nbsp;=&nbsp;0.5) on a 160&times;160 grid.</p>
     </div>
     <div class="card step">
       <h3><span class="no">3</span>Constrain where</h3>
-      <p>The energy is not conditioned on the experimental conditions <i>c</i>; a constraint enters as the set <i>S</i> of map positions that may be sampled, either by area (grid cells) or by arc length (contour).</p>
-      <div class="eq">&pi;<sub>S</sub>(u | y) &prop; 1[u &isin; S] &middot; &pi;<sub>w</sub>(u | y)</div>
-      <ul>
-        <li><b>Neighbourhood</b> <i>S</i>&nbsp;=&nbsp;&Omega;<sub><i>j</i></sub>: grid cells within a distance <i>h</i> of reference records (<i>h</i>&nbsp;=&nbsp;0.13 standard deviations for &Omega;<sub>1</sub>); 600 samples.</li>
-        <li><b>Condition contour</b> <i>S</i>&nbsp;=&nbsp;&Gamma;<sub><i>c</i>*</sub>: the level set where the kernel estimate of a condition equals its target value, leaving protein identity unrestricted; 480 samples. Used: &Gamma;<sub>pH&nbsp;7.5</sub> and &Gamma;<sub>22&nbsp;&deg;C</sub>.</li>
-      </ul>
+      <p>Sample inside a neighbourhood &Omega; or along a condition contour &Gamma;.</p>
     </div>
     <div class="card step">
       <h3><span class="no">4</span>Anchor, target, substitutions</h3>
-      <p>The <i>K</i>&nbsp;=&nbsp;15 Atlas records nearest the location give the anchor (highest kernel weight) and a target embedding (weighted mean ESM-C embedding). With <i>D</i>(<i>x</i>) the distance of a sequence embedding to the target, ESM-C candidates <i>C</i><sub>k</sub> are chosen in two phases; &delta; is the smaller of the distance from the target to the fifth-nearest Atlas sequence and the largest distance among natural variants of the anchor, and &Lambda; is the CALVADOS&nbsp;2 stickiness (<i>s</i><sub>y</sub>&nbsp;=&nbsp;+1 for <i>y</i>&nbsp;=&nbsp;1, &minus;1 for <i>y</i>&nbsp;=&nbsp;0). Ten variants are made per anchor.</p>
-      <div class="eq">D(x<sub>k</sub>) &gt; &delta;:&nbsp; x<sub>k+1</sub> = argmin<sub>x&prime;&isin;C<sub>k</sub></sub> D(x&prime;)</div>
-      <div class="eq">D(x<sub>k</sub>) &le; &delta;:&nbsp; x<sub>k+1</sub> = argmax<sub>x&prime;&isin;C<sub>k</sub>, D(x&prime;)&le;&delta;</sub> s<sub>y</sub> [&Lambda;(x&prime;) &minus; &Lambda;(x<sub>k</sub>)]</div>
+      <p>The 15 nearest records set the anchor; ESM-C and CALVADOS&nbsp;2 select ten variants.</p>
     </div>
   </div>
 
@@ -162,12 +152,12 @@
       </div>
       <div class="legend" id="mapLegend">
         <span><i class="sw" style="background:var(--map-base)"></i> Atlas record (11,439)</span>
-        <span><i class="sw" style="background:var(--y1)"></i> anchor record, <i>y</i> = 1 target</span>
-        <span><i class="sw" style="background:var(--y0)"></i> anchor record, <i>y</i> = 0 target</span>
+        <span><i class="sw" style="background:var(--y1)"></i> anchor, <i>y</i> = 1 target</span>
+        <span><i class="sw" style="background:var(--y0)"></i> anchor, <i>y</i> = 0 target</span>
         <span><span style="color:var(--ink)">&#9733;</span> sampled location</span>
         <span><i class="sw amber"></i> neighbourhood &Omega;</span>
-        <span class="muted">field shading: low energy, high record density</span>
         <span><i class="sw dash"></i> contour &Gamma;</span>
+        <span class="muted">shading: low energy</span>
       </div>
     </div>
     <div class="dlist" id="dlist" aria-label="Designs"></div>
@@ -182,7 +172,7 @@
       <tbody id="tb"></tbody>
     </table>
   </div>
-  <p class="cap"><i>y</i>, target phase outcome. &Delta;&epsilon;, range of the change in FINCHES homotypic interaction (Mpipi-GG) across the ten variants; negative values indicate stronger attraction. <i>z</i>, mean change in &epsilon; relative to 100 random variants matched for substitution count, in units of their standard deviation. Peak density, the anchor value followed by the range over the simulated variants in CALVADOS&nbsp;2 slab simulations (295&nbsp;K, 150&nbsp;mM salt). Slab (anchor), whether the anchor formed a slab in simulation. Slab (perturbed), number of the simulated variants that formed a slab (three in Table 3, DDX4 and MeCP2; two for tau and UBQLN2). Values are those printed in Table 3 and Table S2 of the manuscript.</p>
+  <p class="cap">&Delta;&epsilon;, FINCHES change (negative: stronger attraction); <i>z</i>, versus 100 random variants; peak density, anchor then simulated variants.</p>
 
   <section id="detail" aria-live="polite">
     <div class="dhead">
@@ -208,13 +198,13 @@
         </div>
       </div>
       <div class="card">
-        <h3>Predicted interactions: anchor and ten variants</h3>
-        <p class="sub">FINCHES (Mpipi-GG) homotypic &epsilon; and FuzDrop. Diamond, anchor; dots, variants; ringed dots were simulated. Click a dot to follow a variant in the other panels.</p>
+        <h3>Predicted interactions</h3>
+        <p class="sub">Diamond, anchor; ringed dots, simulated variants. Click a dot to follow a variant.</p>
         <div class="svgbox" id="predBox"></div>
       </div>
       <div class="card span2">
         <h3>Sequence track</h3>
-        <p class="sub">Predicted disorder (metapredict V3), intrinsically disordered regions (score &gt; 0.5), residue classes of the anchor, and the substitutions of the ten variants (one row each). Hover the track to read a position.</p>
+        <p class="sub">Hover for residue details.</p>
         <canvas id="seq" class="seqcv" role="img" aria-label="Sequence track: disorder, residue classes and substitutions of ten variants"></canvas>
         <div class="seqinfo" id="seqInfo"></div>
         <div class="keyrow" id="seqKey">
@@ -237,25 +227,23 @@
 
   <h2>Evaluation</h2>
   <div class="evgrid">
-    <div class="card ev"><h3>FINCHES</h3><p>Homotypic interaction energy &epsilon; (Mpipi-GG) of each variant against its anchor; negative values mean stronger attraction. The reference is 100 random variants with the same number of substitutions, summarised by <i>z</i>.</p></div>
-    <div class="card ev"><h3>FuzDrop</h3><p>The probability of phase separation, <i>p</i><sub>LLPS</sub>, and the mean droplet-promoting probability over the residues, <i>p&#772;</i><sub>DP</sub>.</p></div>
-    <div class="card ev"><h3>Disorder and substitutions</h3><p>Disorder is predicted with metapredict V3; an intrinsically disordered region is a stretch above a score of 0.5. A substitution is a sticker loss or gain (F, Y, W, R), a charge change (D, E, K or H on either side) or other. A site is recurrent if it is substituted in at least <i>t</i> of the ten variants, with <i>t</i> the smallest value from 3 to 10 that at most 5% of positions reach.</p></div>
-    <div class="card ev"><h3>CALVADOS 2 slab simulation</h3><p>Same conditions for anchor and variants (295&nbsp;K, 150&nbsp;mM salt); 40 chains in a 15&times;15&times;200&nbsp;nm box (total concentration 1.48&nbsp;mM) for 150&nbsp;ns, one simulation per sequence. For each anchor, the variants with the largest, median and smallest predicted change of FINCHES interaction towards the target were chosen before the simulations. A slab is identified when the peak density is at least ten times the dilute-phase density and the latter is below half the total concentration. A denser slab with a depleted dilute phase supports the phase-separation target; a weakened or absent slab with a denser dilute phase supports the single-phase target. The simulations share the stickiness scale used to select substitutions.</p></div>
+    <div class="card ev"><h3>FINCHES</h3><p>Homotypic &epsilon; (Mpipi-GG); <i>z</i> against 100 random variants.</p></div>
+    <div class="card ev"><h3>FuzDrop</h3><p><i>p</i><sub>LLPS</sub> and mean droplet-promoting <i>p&#772;</i><sub>DP</sub>.</p></div>
+    <div class="card ev"><h3>Disorder</h3><p>metapredict V3; score above 0.5 is disordered.</p></div>
+    <div class="card ev"><h3>CALVADOS 2 slab</h3><p>Peak density at least ten times the dilute phase.</p></div>
   </div>
   <h3 style="margin:18px 0 6px">What the results show</h3>
   <ul class="reading">
-    <li>Within &Omega;<sub>1</sub>, guided sampling selected Q07352 for the phase-separation target and FUS for the single-phase target; along &Gamma;<sub>pH&nbsp;7.5</sub>, NCOA3 and UL80 (P16753). No variant of these four designs duplicates an existing Atlas sequence.</li>
-    <li>For the two phase-separation targets, FINCHES predicted stronger attraction for every variant (Q07352 <i>z</i>&nbsp;=&nbsp;&minus;2.0, NCOA3 <i>z</i>&nbsp;=&nbsp;&minus;0.6), and all their simulated variants formed denser slabs than their anchors.</li>
-    <li>The single-phase targets were not achieved as intended. FUS, a strongly self-associating protein that dominates its local Atlas neighbourhood (836 records across 46 publications), moved against the objective: two of three simulated variants condensed into slabs after 39 substitutions with a modest shift (<i>z</i>&nbsp;=&nbsp;+1.0). UL80 shifted strongly toward weaker attraction (<i>z</i>&nbsp;=&nbsp;+3.4), but neither its anchor nor any simulated variant formed a slab, and the variants flattened the density profile toward the uniform chain concentration.</li>
-    <li>FuzDrop assigned high <i>p</i><sub>LLPS</sub> to all variants and did not separate the two targets; it slightly increased <i>p&#772;</i><sub>DP</sub> for UL80 against the single-phase objective.</li>
-    <li>The second set (&Omega;<sub>2</sub> and &Gamma;<sub>22&nbsp;&deg;C</sub>; Fig. S4, Table S2) gave the same outcome: DDX4 variants formed denser slabs, tau changed little, and neither UBQLN2 nor MeCP2 variants formed a slab.</li>
-    <li>Every anchor on the Atlas phase separates under some measured condition, so the designs strengthen or weaken an existing property. Aiming for a single phase at one condition either left an already soluble anchor in one phase or failed to dissolve a strongly condensing protein such as FUS.</li>
+    <li>Phase-separation targets: simulated variants of Q07352, NCOA3 and DDX4 formed denser slabs than their anchors.</li>
+    <li>Single-phase targets were not achieved: two of three FUS variants condensed (<i>z</i>&nbsp;=&nbsp;+1.0); UL80 shifted toward weaker attraction (<i>z</i>&nbsp;=&nbsp;+3.4) but formed no slab.</li>
+    <li>FuzDrop gave high <i>p</i><sub>LLPS</sub> to all variants and did not separate the two targets.</li>
+    <li>Every anchor phase separates under some measured condition; no main-text variant duplicates an Atlas sequence.</li>
   </ul>
 
   <details class="early" id="early">
     <summary>Earlier exploration</summary>
     <div class="in">
-      <p class="txt">This is an earlier exploration of guided sampling on the map. Its method differs from the pipeline described in the paper and shown above, and its results are not those of the paper.</p>
+      <p class="txt">Earlier method, not the pipeline or results of the paper.</p>
       <iframe class="earlyframe" id="earlyFrame" title="Earlier exploration" data-src="../../records_space/?embed=design"></iframe>
     </div>
   </details>
@@ -343,28 +331,15 @@
   var CONS = { O1: "Ω₁", O2: "Ω₂", pH: "Γ pH 7.5", T22: "Γ 22 °C" };
   var FIGREF = { Q07352: "Fig. 4e,g,h", FUS: "Fig. 4f,g,h", NCOA3: "Fig. 4i,k,l", UL80: "Fig. 4j,k,l", tau: "Fig. S4e,g,h", UBQLN2: "Fig. S4f,g,h", DDX4: "Fig. S4i,k,l", MeCP2: "Fig. S4j,k,l" };
   var NOTES = {
-    Q07352: ["Guided sampling in Ω₁ selected Q07352 for the phase-separation target.",
-      "FINCHES predicted stronger homotypic attraction for all ten variants (Δε from −9.0 to −3.4; z = −2.0). FuzDrop kept the overall phase-separation probability and the mean residue droplet-promoting probability near saturation.",
-      "In simulation the anchor formed a condensed slab (peak density 16.1 mM) and all three simulated variants formed denser slabs (20.0–20.6 mM) with a depleted dilute phase.",
-      "Median D/δ = 0.64 across the 70 substitutions."],
-    FUS: ["Guided sampling in Ω₁ selected FUS for the single-phase target.",
-      "Predicted interaction changes spanned both directions (Δε from −0.4 to +3.0; z = +1.0). FuzDrop kept both probabilities near saturation.",
-      "FUS moved against the single-phase objective: the anchor remained near the slab threshold without forming a stable slab (peak density 5.6 mM), whereas two of the three simulated variants condensed into slabs (6.5–9.9 mM).",
-      "FUS is a strongly self-associating protein that dominates its local Atlas neighbourhood (836 records across 46 publications); 39 substitutions with modest repulsive shifts (z = +1.0) were insufficient to suppress condensation. Median D/δ = 0.34."],
-    NCOA3: ["Sampling along Γ pH 7.5 selected NCOA3 for the phase-separation target.",
-      "The ten variants carried a median of 85 substitutions (D/δ = 0.58), distributed across ordered and disordered segments. FINCHES predicted stronger homotypic attraction for all ten variants (Δε from −6.0 to −0.5; z = −0.6).",
-      "The anchor formed a moderate slab (peak density 6.3 mM) and all three simulated variants condensed into denser slabs (9.6–10.7 mM)."],
-    UL80: ["Sampling along Γ pH 7.5 selected UL80 (P16753) for the single-phase target at a location distinct from NCOA3.",
-      "The ten variants carried a median of 90 substitutions (D/δ = 0.65). FINCHES shifted UL80 markedly toward weaker attraction (Δε from −0.3 to +8.3; z = +3.4). FuzDrop assigned high p_LLPS to all variants and slightly increased the mean droplet-promoting probability against the single-phase objective.",
-      "In simulation neither the anchor (4.0 mM) nor any of the three variants (2.7–3.5 mM) formed a slab; the variants further flattened the density profile toward the uniform chain concentration (1.48 mM)."],
-    tau: ["Neighbourhood Ω₂, phase-separation target (Fig. S4, Table S2).",
-      "Tau changed little in the simulations: the anchor formed a weak slab (peak density 1.8 mM) and the two simulated variants 1.6–1.9 mM. This box was 20×20×300 nm, so the total chain concentration (dotted line) is 0.55 mM."],
-    UBQLN2: ["Neighbourhood Ω₂, single-phase target (Fig. S4, Table S2).",
-      "Neither the anchor (3.9 mM) nor the two simulated variants (4.1–4.9 mM) formed a slab."],
-    DDX4: ["Sampling along Γ 22 °C, phase-separation target (Fig. S4, Table S2).",
-      "DDX4 variants formed denser slabs than the anchor; all three simulated variants formed a slab. Fig. S4 shows 1 µs, 100-chain replicates for the strongest variant (switch the runs below)."],
-    MeCP2: ["Sampling along Γ 22 °C, single-phase target (Fig. S4, Table S2).",
-      "Neither the anchor (flat density profile) nor any of the three simulated variants (2.4–2.8 mM) formed a slab."]
+    Q07352: ["All ten variants predicted more attractive; all simulated variants formed denser slabs."],
+    FUS: ["Moved against the target: two of three simulated variants condensed, the anchor did not.",
+      "FUS dominates its local Atlas neighbourhood (836 records, 46 publications)."],
+    NCOA3: ["All ten variants predicted more attractive; all simulated variants formed denser slabs."],
+    UL80: ["Predicted weaker attraction; no slab in anchor or variants, profiles flatten toward the total concentration."],
+    tau: ["Little change: anchor and both simulated variants formed weak slabs."],
+    UBQLN2: ["No slab in the anchor or either simulated variant."],
+    DDX4: ["All three simulated variants formed denser slabs."],
+    MeCP2: ["No slab in the anchor (flat profile) or any simulated variant."]
   };
 
   /* ---------- helpers for labels ---------- */
@@ -596,7 +571,7 @@
     diamond(ctx, IX(ap[0]), IY(ap[1]), 5); ctx.fillStyle = cssv("--panel"); ctx.fill(); ctx.strokeStyle = cssv("--ring"); ctx.lineWidth = 1.2; ctx.stroke();
     var barI = 0.01 * k2; ctx.strokeStyle = cssv("--ring"); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ix0 + 5, iy0 + iw - 8); ctx.lineTo(ix0 + 5 + barI, iy0 + iw - 8); ctx.stroke();
     ctx.fillStyle = cssv("--ink"); ctx.textAlign = "right"; ctx.fillText("0.01 SD", ix0 + iw - 5, iy0 + iw - 12);
-    $("lSub").textContent = "Window of ±0.5 map standard deviations around the sampled location. Streamlines follow the guidance field toward " + (d.y === 1 ? "phase-separating (+∇r)" : "single-phase (−∇r)") + " regions; the inset (×" + Math.round(HW / hw2) + ") compares the anchor with its ten variants in the map position of their ESM-C embeddings.";
+    $("lSub").textContent = "Window ±0.5 SD; streamlines follow " + (d.y === 1 ? "+∇r (toward y = 1)" : "−∇r (toward y = 0)") + "; inset ×" + Math.round(HW / hw2) + ".";
   }
 
   /* ---------- sequence track ---------- */
@@ -659,14 +634,14 @@
     tk.forEach(function (t2) { ctx.beginPath(); ctx.moveTo(px(t2), axY); ctx.lineTo(px(t2), axY + 3); ctx.stroke(); ctx.fillText(String(t2), px(t2), axY + 4); });
     seqLayout = { x0: x0, x1: x1, L: L };
     var tot = info.cls.L + info.cls.G + info.cls.C + info.cls.O;
-    $("seqInfo").textContent = d.name + ", " + L + " aa. " + fmt(tot) + " substitutions over the ten variants: sticker lost " + info.cls.L + ", sticker gained " + info.cls.G + ", charge change " + info.cls.C + ", other " + info.cls.O + ". Recurrent sites (substituted in at least " + d.recThr + " of 10 variants): " + d.recSites.length + ".";
+    $("seqInfo").textContent = fmt(tot) + " substitutions: sticker lost " + info.cls.L + ", gained " + info.cls.G + ", charge change " + info.cls.C + ", other " + info.cls.O + " · " + d.recSites.length + " recurrent sites (in at least " + d.recThr + " of 10 variants).";
   }
   sC.addEventListener("pointermove", function (e) {
     var d = DES[S.sel]; if (!d || !seqLayout) return;
     var r = sC.getBoundingClientRect(), x = e.clientX - r.left, p = Math.round((x - seqLayout.x0) / (seqLayout.x1 - seqLayout.x0) * seqLayout.L + 0.5);
     if (p < 1 || p > seqLayout.L) return;
     var info = seqCounts(d), n = info.cnt[p - 1], aas = Object.keys(info.aas[p - 1]).map(function (k) { return k + " (" + info.aas[p - 1][k] + ")"; }).join(", ");
-    $("seqInfo").textContent = "Residue " + p + " (" + d.seq.charAt(p - 1) + "), disorder " + (d.dis[p - 1] / 100).toFixed(2) + (d.dis[p - 1] > 50 ? " (IDR)" : "") + ". " + (n ? "Substituted in " + n + " of 10 variants: " + aas + "." : "Not substituted in any variant.") + (d.recSites.indexOf(p) >= 0 ? " Recurrent site." : "");
+    $("seqInfo").textContent = "Residue " + p + " (" + d.seq.charAt(p - 1) + "), disorder " + (d.dis[p - 1] / 100).toFixed(2) + (d.dis[p - 1] > 50 ? " (IDR)" : "") + ". " + (n ? "In " + n + " of 10 variants: " + aas + "." : "Not substituted.") + (d.recSites.indexOf(p) >= 0 ? " Recurrent site." : "");
   });
 
   /* ---------- predictions: FINCHES and FuzDrop ---------- */
@@ -713,8 +688,8 @@
 
   /* ---------- slab density profiles ---------- */
   function currentRuns(d) {
-    if (d.id === "DDX4" && S.ddx === "1us" && d.md.long) return { runs: d.md.long.runs, ctot: d.md.long.ctot, info: "100 chains, 15×15×150 nm box, 1 µs; two replicates each for the anchor and for the strongest variant (variant 10)." };
-    var b = d.md.box; return { runs: d.md.runs, ctot: d.md.ctot, info: d.md.chains + " chains, " + b[0] + "×" + b[1] + "×" + b[2] + " nm box, " + d.md.T + " K, " + d.md.saltmM + " mM salt, 150 ns, one simulation per sequence." };
+    if (d.id === "DDX4" && S.ddx === "1us" && d.md.long) return { runs: d.md.long.runs, ctot: d.md.long.ctot, info: "100 chains, 15×15×150 nm, 1 µs, two replicates of the anchor and variant 10." };
+    var b = d.md.box; return { runs: d.md.runs, ctot: d.md.ctot, info: d.md.chains + " chains, " + b[0] + "×" + b[1] + "×" + b[2] + " nm, " + d.md.T + " K, " + d.md.saltmM + " mM salt, 150 ns." };
   }
   var ROLETXT = { dmost: "largest predicted change", dmedian: "median predicted change", dleast: "smallest predicted change" };
   var mdScale = "common";
@@ -722,7 +697,7 @@
     var d = DES[S.sel], box = $("mdBox"), ctl = $("mCtl"), runsEl = $("mdRuns"); if (!d) return;
     var cur = currentRuns(d), runs = cur.runs;
     ctl.textContent = ""; box.textContent = ""; runsEl.textContent = "";
-    $("mSub").textContent = "Chain density (mM) along the box axis z, time-averaged, 1 nm bins. " + cur.info + " Dotted line, total chain concentration (" + cur.ctot.toFixed(2) + " mM).";
+    $("mSub").textContent = cur.info + " Dotted line, total concentration (" + cur.ctot.toFixed(2) + " mM).";
     if (d.id === "DDX4" && d.md.long) {
       var sg = el("div", "seg"); [["40", "40 chains, 150 ns (Table S2)"], ["1us", "100 chains, 1 µs (Fig. S4)"]].forEach(function (o) {
         var b = el("button", S.ddx === o[0] ? "on" : null, o[1]); b.type = "button"; b.addEventListener("click", function () { S.ddx = o[0]; drawMD(); }); sg.append(b);
@@ -771,16 +746,14 @@
     $("dTag").textContent = "y = " + d.y + " · " + CONS[d.constraint] + " · " + d.length + " aa · " + FIGREF[d.id];
     setSub($("dTag"), "y = " + d.y + " · " + CONS[d.constraint] + " · " + d.length + " aa · " + FIGREF[d.id]);
     kv($("kv1"), [
-      ["Target outcome", d.y === 1 ? "y = 1, phase separation" : "y = 0, single phase"],
-      ["Constraint", (d.constraint === "O1" || d.constraint === "O2" ? "Neighbourhood " : "Contour ") + CONS[d.constraint]],
-      ["Anchor in the Atlas", d.uniprot + ", " + d.length + " aa, " + d.anchorRecs.length + " binary records"],
-      ["Substitutions per variant", p.subs]
+      ["Anchor in the Atlas", d.uniprot + ", " + d.anchorRecs.length + " binary records"],
+      ["Substitutions", p.subs],
+      [d.set === "main" ? "Median D/δ" : "Median D/δ (source data)", d.dOverDelta.toFixed(2)]
     ]);
     kv($("kv2"), [
-      ["Δε range (Mpipi-GG)", p.deps + "; z = " + p.z],
+      ["Δε (Mpipi-GG)", p.deps + "; z = " + p.z],
       ["Peak density (mM)", p.peak],
-      ["Slab, anchor → perturbed", p.slabA + " → " + p.slabV],
-      [d.set === "main" ? "Median D/δ" : "Median D/δ (source data)", d.dOverDelta.toFixed(2)]
+      ["Slab, anchor → perturbed", p.slabA + " → " + p.slabV]
     ]);
     var ul = $("dNotes"); ul.textContent = "";
     (NOTES[d.id] || []).forEach(function (t) { var li = el("li"); li.append(subfy(t)); ul.append(li); });

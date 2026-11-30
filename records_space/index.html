@@ -30,12 +30,18 @@ body{ background:var(--bg); color:var(--ink); font-family:var(--font-ui); line-h
 h1{ margin:0; font-size:1.35rem; font-weight:600; letter-spacing:-0.01em; }
 .sub{ margin:0; color:var(--mute); font-size:0.86rem; min-width:0; }
 .layout{ display:grid; gap:14px; grid-template-columns:minmax(0,1fr); grid-template-areas:"stage" "card" "rail"; align-items:start; }
-.stage{ grid-area:stage; } .card{ grid-area:card; } .rail{ grid-area:rail; }
+.stage{ grid-area:stage; } .side{ grid-area:card; display:flex; flex-direction:column; gap:14px; min-width:0; } .rail{ grid-area:rail; }
 @media (min-width:760px){ .layout{ grid-template-columns:220px minmax(0,1fr); grid-template-areas:"rail stage" "card card"; } }
-@media (min-width:960px){ .layout{ grid-template-columns:220px minmax(0,1fr) 280px; grid-template-areas:"rail stage card"; } .card{ position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; } }
+@media (min-width:960px){ .layout{ grid-template-columns:220px minmax(0,1fr) 280px; grid-template-areas:"rail stage card"; } .rail, .side{ position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; } }
 .toolbar{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; }
 .rail, .card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; min-width:0; }
 .rail{ display:flex; flex-direction:column; gap:12px; }
+.more{ border-top:1px solid var(--line); padding-top:10px; }
+.more summary{ cursor:pointer; font-size:0.7rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--mute); }
+.more[open] summary{ margin-bottom:10px; }
+.more .grp + .grp{ margin-top:10px; }
+.card .stats{ gap:6px; margin:4px 0 12px; } .card .stat{ padding:6px 10px; }
+.card ul{ margin:0; padding-left:16px; font-size:0.82rem; } .card li + li{ margin-top:6px; }
 .grp{ display:flex; flex-direction:column; gap:5px; min-width:0; }
 .grp > label, .lab{ font-size:0.7rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--mute); }
 select, input[type=search], input[type=number]{ font:inherit; font-size:0.85rem; color:var(--ink); background:var(--mid); border:1px solid var(--line); border-radius:6px; padding:6px 8px; min-width:0; width:100%; }
@@ -399,10 +405,14 @@ sub{ font-size:0.72em; line-height:0; }
       <div class="grp"><label for="fTS">Temperature</label>
         <select id="fTS"><option value="any">Any</option><option value="measured">Measured</option><option value="room temp. only">Room temperature only</option><option value="missing">Missing</option></select>
         <div class="range"><input id="tMin" type="number" step="1" placeholder="min °C" aria-label="Minimum temperature"><span>–</span><input id="tMax" type="number" step="1" placeholder="max °C" aria-label="Maximum temperature"></div></div>
-      <div class="grp"><label for="fCsat">C<sub>sat</sub> link</label>
-        <select id="fCsat"><option value="any">Any</option><option value="csat record">C_sat record</option><option value="binary, identical sequence to a csat protein">Binary, identical sequence</option><option value="binary, same UniProt as a csat protein">Binary, same UniProt</option><option value="no csat">No C_sat</option></select></div>
       <div class="grp"><label for="fText">Find protein, paper or record</label><input id="fText" type="search" placeholder="FUS, P35637, pmid:29064502"></div>
-      <div class="grp"><label for="psize">Point size</label><input id="psize" type="range" min="1" max="6" step="0.5" value="3.5"></div>
+      <details class="more"><summary>More options</summary>
+        <div class="grp"><label for="mapstyle">Style</label><select id="mapstyle"><option value="solid">Solid blobs</option><option value="glow">Soft glow</option><option value="dots">Dots only</option></select></div>
+        <div class="grp"><label for="outline">Outline</label><select id="outline"><option value="none">None</option><option value="light" selected>Light edge</option><option value="colored">Coloured edge</option><option value="dashed">Dashed edge</option><option value="rings">Contour rings</option><option value="silhouette">Whole-map outline</option><option value="halo">Soft halo</option></select></div>
+        <div class="grp"><label for="fCsat">C<sub>sat</sub> link</label>
+        <select id="fCsat"><option value="any">Any</option><option value="csat record">C_sat record</option><option value="binary, identical sequence to a csat protein">Binary, identical sequence</option><option value="binary, same UniProt as a csat protein">Binary, same UniProt</option><option value="no csat">No C_sat</option></select></div>
+        <div class="grp"><label for="psize">Point size</label><input id="psize" type="range" min="1" max="6" step="0.5" value="3.5"></div>
+      </details>
       <button id="reset" type="button">Reset view and filters</button>
       <p class="hint">Scroll to zoom, drag to pan, click a point to pin it.</p>
     </aside>
@@ -442,9 +452,7 @@ sub{ font-size:0.72em; line-height:0; }
       <div class="toolbar">
         <div class="grp"><label for="lens">Map</label><select id="lens"></select></div>
         <div class="grp"><label for="colorby">Colour by</label><select id="colorby"></select></div>
-        <div class="grp"><label for="mapstyle">Style</label><select id="mapstyle"><option value="solid">Solid blobs</option><option value="glow">Soft glow</option><option value="dots">Dots only</option></select></div>
         <div class="grp"><label for="hl">Highlight tool entries</label><select id="hl"></select></div>
-        <div class="grp"><label for="outline">Outline</label><select id="outline"><option value="none">None</option><option value="light" selected>Light edge</option><option value="colored">Coloured edge</option><option value="dashed">Dashed edge</option><option value="rings">Contour rings</option><option value="silhouette">Whole-map outline</option><option value="halo">Soft halo</option></select></div>
       </div>
       <div class="canvas-wrap" id="wrap">
         <canvas id="cv" aria-label="Scatter plot of records"></canvas>
@@ -453,9 +461,11 @@ sub{ font-size:0.72em; line-height:0; }
       </div>
       <div class="hlnote" id="hlnote" hidden></div>
       <div class="glyphkey" id="glyphkey" hidden><span><i class="g-fill"></i> protein with conditions (a record)</span><span><i class="g-ring"></i> protein without conditions (tool entry only)</span><span id="gkInfer" hidden>ring colour = system inferred from UniProt (RNA- / DNA-binding)</span></div>
-      <section class="legend" id="legend" aria-label="Legend"></section>
     </main>
-    <section class="card" id="card" aria-live="polite"></section>
+    <div class="side" id="side">
+      <section class="card" id="card" aria-live="polite"></section>
+      <section class="legend" id="legend" aria-label="Legend"></section>
+    </div>
   </div>
 </div>
 
@@ -2959,14 +2969,12 @@ const DATA = {"n":11439,"emb":{"tsne_full":[[0.2856,0.8321,0.3768,0.5925,0.5938,
     if (j < 0) {
       card.appendChild(el("h2", null, "Dataset"));
       const m = D.meta, st = el("div", "stats");
-      [[m.n, "records in the map"], [m.n_binary, "binary records"], [m.n_csat, "C_sat records"], [m.n_seq, "protein sequences (incl. C_sat)"]].forEach(([n, l]) => { const d = el("div", "stat"); d.append(el("b", null, n.toLocaleString("en-US")), elSub("span", null, l)); st.appendChild(d); });
+      [[m.n, "records"], [m.n_binary, "binary"], [m.n_csat, "C_sat"], [m.n_seq, "sequences"]].forEach(([n, l]) => { const d = el("div", "stat"); d.append(el("b", null, n.toLocaleString("en-US")), elSub("span", null, l)); st.appendChild(d); });
       card.appendChild(st);
       card.appendChild(el("h2", null, "How to read"));
       const ul = el("ul");
-      ["Each dot is one experiment: a protein, an optional nucleic acid, and its conditions.",
-       "Distance combines protein sequence (ESM-C 600M), nucleic acid, conditions and buffer. A missing value counts as its own state.",
-       "Labels, C_sat values and source are not inputs. They only colour the dots.",
-       "Neighbours from the same paper dominate. Across papers and proteins the phase-separation label is barely shared."].forEach(t => ul.appendChild(elSub("li", null, t)));
+      ["Each dot is one experiment. Labels, C_sat values and source only colour the dots.",
+       "Neighbours from the same paper dominate. Across papers and proteins the label is barely shared."].forEach(t => ul.appendChild(elSub("li", null, t)));
       card.appendChild(ul);
       return;
     }
@@ -3209,7 +3217,7 @@ const DATA = {"n":11439,"emb":{"tsne_full":[[0.2856,0.8321,0.3768,0.5925,0.5938,
     const sys = m === "systems", gd = m === "guidance", away = sys || gd;
     $("layout").classList.toggle("try-mode", m === "try"); $("layout").classList.toggle("sys-mode", sys); $("layout").classList.toggle("gd-mode", gd);
     $("rail").hidden = m === "try" || away; $("tryPane").hidden = m !== "try";
-    $("stage").hidden = away; $("card").hidden = away; $("sysPane").hidden = !sys; $("gdPane").hidden = !gd; $("sysBar").hidden = m === "try" || gd;
+    $("stage").hidden = away; $("side").hidden = away; $("sysPane").hidden = !sys; $("gdPane").hidden = !gd; $("sysBar").hidden = m === "try" || gd;
     for (const [id, name] of [["modeExplore", "explore"], ["modeSys", "systems"], ["modeGd", "guidance"], ["modeTry", "try"]]) { $(id).classList.toggle("on", m === name); $(id).setAttribute("aria-pressed", String(m === name)); }
     if (!gd && gdApi) gdApi.hide();
     if (m === "try") { resetAll(); ensureTry(); }
