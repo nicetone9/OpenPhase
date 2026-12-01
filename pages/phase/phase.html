@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase diagrams</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js"></script>
+<style>
+  :root{ --m1:#146DB5; --m2:#3E6760; --m3:#8E96A0; --ps:#C4565B; --sp:#2A7AB8; --map-base:#C9CFD6; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --m1:#4DB4F2; --m2:#7FB5AB; --m3:#7D8895; --ps:#EE7C82; --sp:#5AAAE6; --map-base:#3A4753; } }
+  :root[data-theme="dark"]{ --m1:#4DB4F2; --m2:#7FB5AB; --m3:#7D8895; --ps:#EE7C82; --sp:#5AAAE6; --map-base:#3A4753; }
+
+  .wrap{ padding-top:16px; padding-bottom:32px; }
+  .muted{ color:var(--mute); }
+  h1{ margin-bottom:2px; }
+  .lead{ margin:0; max-width:60ch; }
+
+  /* header: lead and summary */
+  .top{ display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,500px); gap:16px; align-items:start; margin:0 0 14px; }
+  @media (max-width:820px){ .top{ grid-template-columns:minmax(0,1fr); } }
+  .sum{ padding:10px 14px 8px; }
+  .sum h3{ font-size:0.84rem; margin:0 0 4px; }
+  .sum svg{ display:block; width:100%; height:auto; }
+  .sum svg text{ fill:var(--ink); font-family:var(--font-ui); font-size:10.5px; }
+  .sum svg text.m{ fill:var(--mute); }
+  .sum svg .bar{ cursor:default; }
+  .sum svg .bar:hover{ opacity:0.8; }
+  .keyrow{ display:flex; flex-wrap:wrap; gap:2px 14px; margin:2px 0 0; font-size:0.76rem; align-items:center; }
+  .keyrow span{ display:inline-flex; align-items:center; gap:5px; }
+  .keyrow i{ display:inline-block; width:10px; height:10px; border-radius:2px; flex:none; }
+  .keyrow i.dot{ border-radius:50%; }
+  .keyrow i.grad{ width:46px; height:9px; border-radius:2px; }
+  .keyrow i.ln{ width:18px; height:0; border-radius:0; border-top:1.5px solid var(--ink); }
+  .keyrow i.ln.ds{ border-top-style:dashed; }
+
+  /* filters */
+  .filters{ display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; margin:0 0 10px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:5px; }
+  .filters .sortg{ display:inline-flex; align-items:center; gap:8px; margin-left:auto; font-size:0.78rem; color:var(--mute); }
+  .count{ font:400 0.78rem var(--font-data); color:var(--mute); }
+  @media (max-width:900px){
+    .filters > .chips:first-child{ flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
+    .filters > .chips:first-child .chip{ flex:none; }
+    .filters .sortg{ margin-left:0; }
+  }
+
+  /* viewer */
+  .viewer{ display:grid; grid-template-columns:minmax(230px,290px) minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:900px){ .viewer{ grid-template-columns:minmax(0,1fr); } }
+  .listcard{ padding:6px; }
+  .list{ max-height:640px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding:2px; scrollbar-width:thin; }
+  @media (max-width:900px){ .list{ max-height:230px; } }
+  .gh{ margin:8px 4px 2px; font-size:0.7rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--mute); }
+  .gh:first-child{ margin-top:2px; }
+  .it{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px; text-align:left; font:inherit; color:inherit; background:none; border:1px solid transparent; border-radius:8px; padding:4px 8px; cursor:pointer; }
+  .it:hover{ background:var(--mid); }
+  .it[aria-pressed="true"]{ background:var(--chip); border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+  .it .id{ font:500 0.8rem var(--font-data); min-width:2.5em; }
+  .it .nm{ font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .it .nm i{ font-style:normal; color:var(--accent); font-size:0.7rem; margin-left:4px; }
+  .it .sb{ grid-column:2; font-size:0.72rem; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .it .au{ grid-row:1 / span 2; grid-column:3; font:400 0.78rem var(--font-data); color:var(--ink); text-align:right; }
+  .empty{ padding:14px 8px; color:var(--mute); font-size:0.84rem; }
+
+  .main{ padding:12px 14px 14px; }
+  .mhead{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 10px; }
+  .mhead .rid{ font:600 1.05rem var(--font-data); background:var(--accent); color:var(--accent-ink); border-radius:6px; padding:0 8px; }
+  .mhead h2{ margin:0; font-size:1.05rem; }
+  .tag{ font:500 0.74rem var(--font-data); background:var(--chip); border:1px solid var(--line); border-radius:6px; padding:1px 7px; }
+  .tag.main{ border-color:var(--accent); color:var(--accent); }
+  .mhead .grow{ flex:1; }
+  .btn.sm{ padding:3px 10px; font-size:0.8rem; }
+  .vgrid{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:1060px){ .vgrid{ grid-template-columns:minmax(0,1fr); } }
+  .cvbox{ position:relative; width:100%; }
+  canvas.main{ display:block; width:100%; height:auto; aspect-ratio:1.1/1; touch-action:manipulation; cursor:crosshair; }
+  @media (max-width:520px){ canvas.main{ aspect-ratio:1/1; } }
+  canvas.main:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .tip{ position:absolute; z-index:3; pointer-events:none; background:var(--ink); color:var(--bg); font-size:0.76rem; line-height:1.35; padding:3px 8px; border-radius:6px; max-width:240px; transform:translate(10px,-120%); white-space:normal; }
+  .cap{ margin:6px 2px 0; }
+  .main h4{ margin:0 0 4px; font-size:0.76rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--mute); }
+  .side .blk + .blk{ margin-top:14px; }
+  .kv{ grid-template-columns:auto minmax(0,1fr); }
+  .kv dd{ font-family:var(--font-ui); font-size:0.82rem; }
+  .kv dd .mono{ font-family:var(--font-data); font-size:0.76rem; }
+  .note{ margin:8px 0 0; font-size:0.78rem; color:var(--mute); min-height:1.2em; }
+  .mrow{ display:grid; grid-template-columns:minmax(0,1fr) 3.1em; align-items:center; gap:2px 8px; font-size:0.8rem; margin:0 0 4px; }
+  .mrow .bar{ grid-column:1 / -1; height:5px; background:var(--chip); border-radius:3px; overflow:hidden; }
+  .mrow .bar b{ display:block; height:100%; border-radius:3px; }
+  .mrow .v{ font:500 0.8rem var(--font-data); text-align:right; }
+  .tbl.sm{ font-size:0.78rem; } .tbl.sm th, .tbl.sm td{ padding:3px 6px; }
+  .loc canvas{ display:block; width:100%; max-width:340px; height:auto; aspect-ratio:1/1; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+  .locbar{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 6px; }
+  .locbar .grow{ flex:1; }
+  .err{ padding:24px 8px; color:var(--mute); }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Phase diagrams</h1>
+      <p class="lead">Inferred surfaces for 90 measured phase diagrams, scored on held-out points.</p>
+    </div>
+    <div class="card sum">
+      <h3>Mean held-out AUROC</h3>
+      <svg id="sumSvg" role="img" aria-label="Mean held-out AUROC of three methods on R15 to R32, R33 to R90 and R15 to R90" viewBox="0 0 480 150"></svg>
+      <div class="keyrow" id="sumKey">
+        <span title="Gaussian process on the two conditions around a physical trend"><i style="background:var(--m1)"></i> Conditions + physics</span>
+        <span title="The same Gaussian process without the physical trend"><i style="background:var(--m2)"></i> Conditions</span>
+        <span title="Gaussian process on the Atlas coordinates of the points"><i style="background:var(--m3)"></i> Atlas coordinates</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="chips" id="chips" role="group" aria-label="Filter by condition axis"></div>
+    <div class="chips"><button type="button" class="chip" id="chMain" aria-pressed="false" title="The ten diagrams of the main figure">Main text</button></div>
+    <div class="sortg"><span>Sort</span>
+      <div class="seg" id="segSort" role="group" aria-label="Sort order"><button type="button" data-v="region" class="on">Region</button><button type="button" data-v="auroc">AUROC</button></div>
+    </div>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <div class="card listcard"><div class="list" id="list" role="group" aria-label="Phase diagrams"></div></div>
+
+    <section class="card main" id="main" aria-live="polite">
+      <div class="mhead">
+        <span class="rid" id="hId">R15</span>
+        <h2 id="hName"></h2>
+        <span class="tag" id="hType"></span>
+        <span class="tag main" id="hMain" hidden>Main text</span>
+        <span class="grow"></span>
+        <div class="seg" id="segView" role="group" aria-label="Surface" hidden><button type="button" data-v="ours" class="on">OpenPhase</button><button type="button" data-v="pub">Published</button></div>
+        <button type="button" class="btn sm" id="bPrev" aria-label="Previous diagram">&larr;</button>
+        <button type="button" class="btn sm" id="bNext" aria-label="Next diagram">&rarr;</button>
+      </div>
+      <div class="vgrid">
+        <div>
+          <div class="cvbox" id="cvbox">
+            <canvas id="cv" class="main" tabindex="0" role="img" aria-label="Phase diagram with inferred surface, boundary and measured points. Arrow keys step through the points."></canvas>
+            <div class="tip" id="tip" hidden></div>
+          </div>
+          <div class="keyrow" id="cvKey"></div>
+          <p class="cap" id="cap">Gaussian process around a physical trend. Line: probability 0.5, dashed beyond the measured points.</p>
+          <div class="sr" id="srPoint" aria-live="polite"></div>
+          <div class="blk" id="blkM" style="margin-top:14px"></div>
+        </div>
+        <div class="side">
+          <div class="blk"><dl class="kv" id="kv"></dl><p class="note" id="note"></p></div>
+          <div class="blk loc">
+            <div class="locbar">
+              <h4 style="margin:0">Atlas</h4>
+              <div class="seg" id="segLoc" role="group" aria-label="Atlas view"><button type="button" data-v="all" class="on">Map</button><button type="button" data-v="zoom">Zoom</button></div>
+              <span class="grow"></span>
+              <button type="button" class="btn sm" id="bAtlas">Show in the Atlas</button>
+            </div>
+            <canvas id="loc" role="img" aria-label="Position of the diagram's records on the Atlas map"></canvas>
+            <div class="keyrow" id="locKey"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <noscript><p class="cap">This page needs JavaScript.</p></noscript>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var MINUS = "−";
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function svgEl(tag, attrs, text) { var e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function cssv(n) { return window.OP ? OP.css(n) : getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function dark() { return (window.OP ? OP.theme() : "light") === "dark"; }
+  function hex(c) { c = c.trim(); if (c.charAt(0) === "#") { if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; } var m = c.match(/\d+/g) || [0, 0, 0]; return [+m[0], +m[1], +m[2]]; }
+  function sizeCanvas(c) {
+    var r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5), w = r.width, h = r.height;
+    if (!w) return null;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    var ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h, dpr: dpr };
+  }
+  function f2(v) { return v == null ? "–" : v.toFixed(2); }
+  function f3(v) { return v == null ? "–" : v.toFixed(3); }
+
+  // <pure>
+  /* ---------- axes ---------- */
+  var AXD = {
+    conc:          { n: "Protein", u: "µM", t: "log" },
+    conc_lin:      { n: "Protein", u: "µM", t: "lin" },
+    na_conc_log10: { n: "{NA}", u: "µM", t: "log" },
+    na_len_log10:  { n: "{NA} length", u: "nt", t: "log" },
+    temp:          { n: "Temperature", u: "°C", t: "lin" },
+    pH:            { n: "pH", u: "", t: "lin" },
+    ionic_M:       { n: "Ionic strength", u: "M", t: "lin" },
+    NaCl:          { n: "NaCl", u: "mM", t: "log1p" },
+    KCl:           { n: "KCl", u: "mM", t: "log1p" },
+    PEG6k:         { n: "PEG 6k", u: "%", t: "log1p" },
+    PEG20k:        { n: "PEG 20k", u: "%", t: "log1p" }
+  };
+  var CATS = [
+    ["temp", "Temperature", ["temp"]], ["NaCl", "NaCl", ["NaCl"]], ["KCl", "KCl", ["KCl"]], ["PEG", "PEG", ["PEG6k", "PEG20k"]], ["pH", "pH", ["pH"]],
+    ["ion", "Ionic strength", ["ionic_M"]], ["nac", "Nucleic acid conc.", ["na_conc_log10"]], ["nal", "Nucleic acid length", ["na_len_log10"]]
+  ];
+  var SHORT = { conc: "protein", conc_lin: "protein", na_conc_log10: "{NA} conc.", na_len_log10: "{NA} length", temp: "temperature", pH: "pH", ionic_M: "ionic strength", NaCl: "NaCl", KCl: "KCl", PEG6k: "PEG 6k", PEG20k: "PEG 20k" };
+  function axName(key, na, withUnit) {
+    var d = AXD[key], n = d.n.replace("{NA}", na || "RNA");
+    if (!withUnit) return n;
+    var u = d.u ? " (" + d.u + (d.t === "log" ? ", log" : d.t === "log1p" ? ", log(1 + c)" : "") + ")" : "";
+    return n + u;
+  }
+  function toReal(key, v) { var t = AXD[key].t; return t === "log" ? Math.pow(10, v) : t === "log1p" ? Math.pow(10, v) - 1 : v; }
+  function toStored(key, x) { var t = AXD[key].t; return t === "log" ? Math.log10(x) : t === "log1p" ? Math.log10(1 + x) : x; }
+  function sig(x, d) { if (x === 0) return "0"; var s = Math.abs(x) >= 1000 ? String(Math.round(x)) : String(+x.toPrecision(d || 3)); return s; }
+  function fmtVal(key, v) { var x = toReal(key, v); if (key === "pH") return x.toFixed(2).replace(/0+$/, "").replace(/\.$/, ""); return sig(x, 3); }
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * mag, out = [];
+    for (var v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toFixed(10));
+    return out;
+  }
+  function ticksFor(key, lo, hi, maxn) {
+    var t = AXD[key].t, out = [], i, k, m, sets, v;
+    if (t === "lin") return niceTicks(lo, hi, maxn).map(function (v) { return { v: v, s: sig(v, 4) }; });
+    if (t === "log") {
+      sets = [[1], [1, 2, 5], [1, 2, 3, 4, 5, 6, 8]];
+      for (i = 0; i < sets.length; i++) {
+        out = [];
+        for (k = Math.floor(lo) - 1; k <= Math.ceil(hi); k++) for (m = 0; m < sets[i].length; m++) { v = Math.log10(sets[i][m]) + k; if (v >= lo - 1e-9 && v <= hi + 1e-9) out.push({ v: v, s: sig(sets[i][m] * Math.pow(10, k), 2) }); }
+        if (out.length >= 3 || i === sets.length - 1) break;
+      }
+      if (out.length > maxn) { var keep = []; out.forEach(function (o, j) { if (Math.abs(o.v - Math.round(o.v)) < 1e-9 || out.length <= maxn) keep.push(o); }); out = keep; }
+      return out;
+    }
+    // log(1 + c): c = 0, 1, 3, 10, 30, ...
+    var cs = [0, 1, 3, 10, 30, 100, 300, 1000, 3000]; cs.forEach(function (c) { var v = Math.log10(1 + c); if (v >= lo - 1e-9 && v <= hi + 1e-9) out.push({ v: v, s: String(c) }); });
+    return out;
+  }
+  /* ---------- colours: the gradient of the main figure (low = single phase, high = phase separation) ---------- */
+  function ramp() { return dark() ? [[46, 108, 158], [59, 70, 80], [169, 82, 92]] : [[125, 175, 217], [242, 239, 234], [213, 143, 149]]; }
+  function colV(v, R) { var t = v < 0.5 ? v * 2 : (v - 0.5) * 2, a = v < 0.5 ? R[0] : R[1], b = v < 0.5 ? R[1] : R[2]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  /* ---------- field decoding ---------- */
+  var NQ = 64, FR = 4;
+  function decodeB64(s) { var bin = atob(s), n = bin.length, a = new Uint8Array(n); for (var i = 0; i < n; i++) a[i] = bin.charCodeAt(i); return a; }
+  function decodeF(s) { var q = decodeB64(s), f = new Float32Array(NQ * NQ); for (var i = 0; i < f.length; i++) f[i] = q[i] / 254 * 2 * FR - FR; return f; }
+  function cr(p0, p1, p2, p3, t) { return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t); }
+  function upsample(G, n, U) {
+    var out = new Float32Array(U * U), col = [0, 0, 0, 0];
+    for (var j = 0; j < U; j++) {
+      var v = j / (U - 1) * (n - 1), j1 = Math.min(Math.floor(v), n - 2), ty = v - j1;
+      for (var i = 0; i < U; i++) {
+        var u = i / (U - 1) * (n - 1), i1 = Math.min(Math.floor(u), n - 2), tx = u - i1, ia = Math.max(i1 - 1, 0), ib = Math.min(i1 + 2, n - 1);
+        for (var d = 0; d < 4; d++) { var r = clamp(j1 + d - 1, 0, n - 1) * n; col[d] = cr(G[r + ia], G[r + i1], G[r + i1 + 1], G[r + ib], tx); }
+        out[j * U + i] = cr(col[0], col[1], col[2], col[3], ty);
+      }
+    }
+    return out;
+  }
+  /* ---------- contour f = 0 (marching squares, chained into polylines; coordinates in grid units) ---------- */
+  function contour(F, U) {
+    var segs = [], ends = {}, i, j;
+    function pt(kind, a, b) {      // crossing on the edge (a,b) -> key and position
+      var i0 = a, j0 = b, i1 = kind === "h" ? a + 1 : a, j1 = kind === "h" ? b : b + 1, f0 = F[j0 * U + i0], f1 = F[j1 * U + i1], t = f0 / (f0 - f1);
+      return { k: kind + a + "," + b, x: i0 + (i1 - i0) * t, y: j0 + (j1 - j0) * t };
+    }
+    for (j = 0; j < U - 1; j++) for (i = 0; i < U - 1; i++) {
+      var a = F[j * U + i], b = F[j * U + i + 1], c = F[(j + 1) * U + i + 1], d = F[(j + 1) * U + i], code = (a > 0 ? 1 : 0) | (b > 0 ? 2 : 0) | (c > 0 ? 4 : 0) | (d > 0 ? 8 : 0);
+      if (code === 0 || code === 15) continue;
+      var B = function () { return pt("h", i, j); }, R = function () { return pt("v", i + 1, j); }, T = function () { return pt("h", i, j + 1); }, L = function () { return pt("v", i, j); }, s = [];
+      switch (code) {
+        case 1: case 14: s = [[L(), B()]]; break;
+        case 2: case 13: s = [[B(), R()]]; break;
+        case 3: case 12: s = [[L(), R()]]; break;
+        case 4: case 11: s = [[R(), T()]]; break;
+        case 6: case 9: s = [[B(), T()]]; break;
+        case 7: case 8: s = [[L(), T()]]; break;
+        case 5: s = (a + b + c + d) / 4 > 0 ? [[L(), T()], [B(), R()]] : [[L(), B()], [R(), T()]]; break;
+        case 10: s = (a + b + c + d) / 4 > 0 ? [[L(), B()], [R(), T()]] : [[L(), T()], [B(), R()]]; break;
+      }
+      for (var q = 0; q < s.length; q++) segs.push(s[q]);
+    }
+    segs.forEach(function (sg, ix) { sg.forEach(function (p) { (ends[p.k] = ends[p.k] || []).push(ix); }); });
+    var used = new Uint8Array(segs.length), lines = [];
+    function next(key, from) { var l = ends[key] || []; for (var m = 0; m < l.length; m++) if (!used[l[m]] && l[m] !== from) return l[m]; return -1; }
+    for (var s0 = 0; s0 < segs.length; s0++) {
+      if (used[s0]) continue;
+      used[s0] = 1; var line = [segs[s0][0], segs[s0][1]], cur;
+      for (var dir = 0; dir < 2; dir++) {
+        for (;;) {
+          var tail = dir === 0 ? line[line.length - 1] : line[0], nx = next(tail.k, -1);
+          if (nx < 0) break;
+          used[nx] = 1; cur = segs[nx][0].k === tail.k ? segs[nx][1] : segs[nx][0];
+          if (dir === 0) line.push(cur); else line.unshift(cur);
+        }
+      }
+      lines.push(line.map(function (p) { return [p.x, p.y]; }));
+    }
+    return lines;
+  }
+  /* ---------- support of the measurements: inside the convex hull of the points, or within 0.2 of one (axes scaled to [0, 1]) ---------- */
+  function hull(P) {
+    var s = P.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), n = s.length, h = [], i, t;
+    if (n < 3) return null;
+    function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    for (i = 0; i < n; i++) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], s[i]) <= 1e-12) h.pop(); h.push(s[i]); }
+    for (i = n - 2, t = h.length + 1; i >= 0; i--) { while (h.length >= t && cross(h[h.length - 2], h[h.length - 1], s[i]) <= 1e-12) h.pop(); h.push(s[i]); }
+    h.pop(); return h.length >= 3 ? h : null;
+  }
+  function supported(H, P, x, y) {
+    var i;
+    for (i = 0; i < P.length; i++) if (Math.hypot(P[i][0] - x, P[i][1] - y) <= 0.2) return true;
+    if (!H) return false;
+    for (i = 0; i < H.length; i++) { var a = H[i], b = H[(i + 1) % H.length]; if ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < -1e-9) return false; }
+    return true;
+  }
+  // </pure>
+
+  var D = null, MAP = null, REG = {}, ORDER = [], PO = {};
+  var S = { sel: 15, view: "ours", cat: "all", main: false, sort: "region", loc: "all", hoverPt: -1 };
+  var cache = {}, PTS = [], plot = null;
+
+  function auOf(r) { return r.m1 ? r.m1.v[0] : null; }
+  function typeOf(r) { return r.sys; }
+  function visible() {
+    var ids = ORDER.filter(function (id) {
+      var r = REG[id];
+      if (S.main && !r.main) return false;
+      if (S.cat !== "all") { var keys = CATS.filter(function (c) { return c[0] === S.cat; })[0][2]; if (keys.indexOf(r.xa) < 0 && keys.indexOf(r.ya) < 0) return false; }
+      return true;
+    });
+    if (S.sort === "auroc") ids.sort(function (a, b) { var x = auOf(REG[a]), y = auOf(REG[b]); if (x == null && y == null) return a - b; if (x == null) return 1; if (y == null) return -1; return y - x || a - b; });
+    return ids;
+  }
+
+  /* ---------- summary bars ---------- */
+  function drawSummary() {
+    var svg = $("sumSvg"), W = 480, rowH = 40, x0 = 112, x1 = 440, lo = 0.5, hi = 1, cols = ["var(--m1)", "var(--m2)", "var(--m3)"], names = ["Conditions + physics", "Conditions", "Atlas coordinates"];
+    svg.textContent = "";
+    var X = function (v) { return x0 + (v - lo) / (hi - lo) * (x1 - x0); };
+    [0.5, 0.75, 1].forEach(function (t) {
+      svg.appendChild(svgEl("line", { x1: X(t), x2: X(t), y1: 2, y2: 3 * rowH + 2, stroke: "var(--line)", "stroke-width": t === 0.5 ? 1.2 : 0.8, "stroke-dasharray": t === 0.5 ? "" : "2 3" }));
+      svg.appendChild(svgEl("text", { x: X(t), y: 3 * rowH + 15, "text-anchor": "middle", class: "m" }, t.toFixed(2).replace(/0$/, "")));
+    });
+    svg.appendChild(svgEl("text", { x: X(0.5), y: 3 * rowH + 28, "text-anchor": "start", class: "m", "font-size": 9 }, "bars start at chance"));
+    D.summary.forEach(function (g, gi) {
+      var y = 4 + gi * rowH;
+      svg.appendChild(svgEl("text", { x: 0, y: y + 14, "font-weight": 600 }, g.k));
+      svg.appendChild(svgEl("text", { x: 0, y: y + 27, class: "m" }, g.n + " diagrams"));
+      g.v.forEach(function (v, k) {
+        var by = y + k * 11.5, gr = svgEl("g", { class: "bar" });
+        var t = svgEl("title", {}, names[k] + ", " + g.k + ": mean held-out AUROC " + v.toFixed(3) + " over " + g.n + " diagrams");
+        gr.appendChild(t);
+        gr.appendChild(svgEl("rect", { x: x0, y: by, width: Math.max(X(v) - x0, 0), height: 9.5, rx: 2, fill: cols[k] }));
+        gr.appendChild(svgEl("text", { x: X(v) + 4, y: by + 8.4, "font-size": 9.5 }, v.toFixed(3)));
+        svg.appendChild(gr);
+      });
+    });
+  }
+
+  /* ---------- list and filters ---------- */
+  function drawChips() {
+    var box = $("chips"); box.textContent = "";
+    [["all", "All"]].concat(CATS.map(function (c) { return [c[0], c[1]]; })).forEach(function (c) {
+      var b = el("button", "chip" + (S.cat === c[0] ? " on" : ""), c[1]); b.type = "button"; b.setAttribute("aria-pressed", S.cat === c[0] ? "true" : "false");
+      b.addEventListener("click", function () { S.cat = c[0]; drawChips(); drawList(); }); box.appendChild(b);
+    });
+  }
+  var GROUPS = [["rnapsec", "RNAPSEC, R1–R11"], ["droppler", "Droppler, R12–R14"], ["na", "Protein + nucleic acid, R15–R32"], ["other", "Other condition pairs, R33–R90"]];
+  function axPair(r) { return SHORT[r.xa].replace("{NA}", r.nal) + " × " + SHORT[r.ya].replace("{NA}", r.nal); }
+  function item(id) {
+    var r = REG[id], b = el("button", "it"); b.type = "button"; b.dataset.id = id; b.setAttribute("aria-pressed", id === S.sel ? "true" : "false");
+    b.title = "R" + id + ", " + r.name + ", " + typeOf(r) + ", " + axPair(r);
+    b.appendChild(el("span", "id", "R" + id));
+    var nm = el("span", "nm", r.name + (r.sys.indexOf("RNA") >= 0 ? " + RNA" : r.sys.indexOf("DNA") >= 0 ? " + DNA" : "")); if (r.main) { var m = el("i", null, "◆"); m.title = "Main text"; nm.appendChild(m); }
+    b.appendChild(nm); b.appendChild(el("span", "sb", axPair(r) + " · " + r.n + " pts"));
+    b.appendChild(el("span", "au", auOf(r) == null ? "" : f2(auOf(r))));
+    b.addEventListener("click", function () { select(id, true, true); });
+    return b;
+  }
+  function drawList() {
+    var box = $("list"), ids = visible(); box.textContent = "";
+    $("count").textContent = ids.length + " of " + ORDER.length;
+    if (!ids.length) { box.appendChild(el("div", "empty", "No diagram matches.")); return; }
+    if (S.sort === "auroc") { ids.forEach(function (id) { box.appendChild(item(id)); }); }
+    else GROUPS.forEach(function (g) {
+      var mine = ids.filter(function (id) { return REG[id].g === g[0]; }); if (!mine.length) return;
+      box.appendChild(el("div", "gh", g[1])); mine.forEach(function (id) { box.appendChild(item(id)); });
+    });
+    keepInView();
+  }
+  function keepInView() {
+    var box = $("list"), b = box.querySelector('.it[aria-pressed="true"]'); if (!b) return;
+    var top = b.offsetTop - box.offsetTop, bot = top + b.offsetHeight;
+    if (top < box.scrollTop + 2) box.scrollTop = Math.max(top - 24, 0); else if (bot > box.scrollTop + box.clientHeight - 2) box.scrollTop = bot - box.clientHeight + 6;
+  }
+
+  /* ---------- selection ---------- */
+  function writeHash(id) { try { var h = "#R" + id; if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {} }
+  function fromHash() { var m = /^#\/?R?(\d+)/i.exec(location.hash || ""); if (m && REG[+m[1]]) return +m[1]; return null; }
+  function select(id, fromUser, scroll) {
+    if (!REG[id]) return;
+    S.sel = id; S.view = "ours"; S.hoverPt = -1; plot = null;
+    if (fromUser) { writeHash(id); if (scroll && window.innerWidth <= 900) { try { $("main").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} } }
+    Array.prototype.forEach.call(document.querySelectorAll(".it"), function (b) { b.setAttribute("aria-pressed", +b.dataset.id === id ? "true" : "false"); });
+    if (!visible().length || visible().indexOf(id) < 0) { drawList(); } else keepInView();
+    drawHead(); drawSide(); drawMain(); drawLoc();
+  }
+  function step(dir) { var ids = visible(); if (!ids.length) return; var i = ids.indexOf(S.sel); i = i < 0 ? 0 : (i + dir + ids.length) % ids.length; select(ids[i], true); }
+
+  function drawHead() {
+    var r = REG[S.sel];
+    $("hId").textContent = "R" + r.id; $("hName").textContent = r.name + (r.res && r.g === "rnapsec" ? ", " + r.res : "");
+    $("hType").textContent = typeOf(r); $("hMain").hidden = !r.main;
+    var seg = $("segView"); seg.hidden = !r.pub;
+    Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) { b.classList.toggle("on", b.dataset.v === S.view); });
+    $("cap").textContent = S.view === "pub" && r.pub ? r.pub.by + ", shown in the colours of this page." : "Gaussian process around a physical trend. Line: probability 0.5, dashed beyond the measured points.";
+    drawKey(S.view === "pub" && r.pub ? r.pub.k : "ours");
+  }
+  function drawKey(kind) {
+    var box = $("cvKey"), lg = ramp(); box.textContent = "";
+    function sw(cls, bg, txt) { var s = el("span"), i = el("i", cls); if (bg) i.style.background = bg; s.appendChild(i); s.appendChild(document.createTextNode(" " + txt)); box.appendChild(s); }
+    if (kind === "cls") { sw("", dark() ? "rgb(122,63,71)" : "rgb(227,181,184)", "predicted phase separation"); sw("", dark() ? "rgb(47,88,120)" : "rgb(183,211,235)", "predicted no phase separation"); }
+    else sw("grad", "linear-gradient(90deg,rgb(" + lg[0].join(",") + "),rgb(" + lg[1].join(",") + "),rgb(" + lg[2].join(",") + "))", "less likely to more likely to phase separate");
+    sw("dot", "var(--ps)", "phase separation"); sw("dot", "var(--sp)", "single phase");
+    if (kind === "ours") { sw("ln", "", "boundary"); sw("ln ds", "", "beyond the points"); }
+  }
+  function kvRow(dl, k, v, mono) {
+    if (v == null || v === "") return;
+    dl.appendChild(el("dt", null, k)); var dd = el("dd"); if (v instanceof Node) dd.appendChild(v); else if (mono) dd.appendChild(el("span", "mono", v)); else dd.textContent = v; dl.appendChild(dd);
+  }
+  function srcNode(r) {
+    var f = document.createDocumentFragment(), s = Array.isArray(r.src) ? r.src : [r.src];
+    s.forEach(function (t, i) {
+      if (i) f.appendChild(document.createTextNode(", "));
+      var m = /^pmid:(\d+)$/.exec(t);
+      if (m) { var a = el("a", null, "PMID " + m[1]); a.href = "https://pubmed.ncbi.nlm.nih.gov/" + m[1] + "/"; a.target = "_blank"; a.rel = "noopener"; f.appendChild(a); } else f.appendChild(document.createTextNode(t));
+    });
+    return f;
+  }
+  function drawSide() {
+    var r = REG[S.sel], dl = $("kv"); dl.textContent = "";
+    var sys = el("span"); sys.appendChild(document.createTextNode(r.name)); if (r.uni && r.uni !== r.name) { sys.appendChild(document.createTextNode(" ")); sys.appendChild(el("span", "mono", r.uni)); }
+    kvRow(dl, "System", sys);
+    kvRow(dl, "Nucleic acid", r.na || (r.sys.indexOf("+") >= 0 && r.g === "other" ? r.nal : ""));
+    if (r.g === "rnapsec" && r.res) kvRow(dl, "Construct", r.res);
+    kvRow(dl, "Fixed", r.fx);
+    kvRow(dl, "Source", srcNode(r));
+    var nSP = r.ps, nSingle = r.n - r.ps, pt = r.n + " (" + nSP + " phase separation, " + nSingle + " single phase)"; if (r.nd && r.nd !== r.n) pt += ", " + r.nd + " distinct";
+    kvRow(dl, "Points", pt);
+    kvRow(dl, "Trend", r.tr);
+    var notes = []; if (r.single) notes.push("Single outcome, so the boundary is only the trend."); if (r.few) notes.push("Three to five points: only the physical trend is fitted."); if (r.axk === "prot") notes.push("Points are not Atlas records: the Atlas shows the protein's records.");
+    $("note").textContent = notes.join(" ");
+    // metrics
+    var box = $("blkM"); box.textContent = "";
+    if (r.m1) {
+      box.appendChild(el("h4", null, "Held-out AUROC"));
+      var names = ["Conditions + physics", "Conditions", "Atlas coordinates"], cols = ["var(--m1)", "var(--m2)", "var(--m3)"];
+      r.m1.v.forEach(function (v, k) {
+        var row = el("div", "mrow"); row.title = names[k] + ": " + v.toFixed(3) + " ± " + r.m1.sd[k].toFixed(3) + " (mean and sd of ten half/half splits)";
+        row.appendChild(el("span", null, names[k])); row.appendChild(el("span", "v", f2(v)));
+        var bar = el("div", "bar"), fill = el("b"); fill.style.width = Math.max(0, (v - 0.5) / 0.5 * 100) + "%"; fill.style.background = cols[k]; bar.appendChild(fill); row.appendChild(bar); box.appendChild(row);
+      });
+    }
+    if (r.m2) {
+      if (r.m1) box.appendChild(el("div", null)).style.height = "8px";
+      box.appendChild(el("h4", null, "Leave-one-out"));
+      var t = el("table", "tbl sm"), th = el("thead"), trh = el("tr");
+      ["", "Accuracy", "AUROC"].forEach(function (h, i) { var c = el("th", i ? "num" : "", h); trh.appendChild(c); }); th.appendChild(trh); t.appendChild(th);
+      var tb = el("tbody"), cv = function (v) { if (v == null) return "–"; if (typeof v === "number") return v.toFixed(2); var s = String(v).replace("--", "–"); return /^\d+(\.\d+)?$/.test(s) ? (+s).toFixed(2) : s; };
+      [["OpenPhase", r.m2.ours], [r.m2.tn, r.m2.theirs], ["Atlas coordinates", r.m2.atlas]].forEach(function (rw) {
+        var tr = el("tr"); tr.appendChild(el("td", null, rw[0])); tr.appendChild(el("td", "num", cv(rw[1][0]))); tr.appendChild(el("td", "num", cv(rw[1][1]))); tb.appendChild(tr);
+      });
+      t.appendChild(tb); box.appendChild(t);
+    }
+  }
+
+  /* ---------- the main canvas ---------- */
+  function fieldOf(r) {
+    var c = cache[r.id]; if (c) return c;
+    var U = 192, f = upsample(decodeF(r.f), NQ, U);
+    c = cache[r.id] = { U: U, f: f, lines: null };
+    return c;
+  }
+  function imageOf(r, c) {
+    var key = "img" + (dark() ? "d" : "l"); if (c[key]) return c[key];
+    var U = c.U, off = document.createElement("canvas"); off.width = U; off.height = U; var cx = off.getContext("2d"), img = cx.createImageData(U, U), R = ramp();
+    for (var j = 0; j < U; j++) for (var i = 0; i < U; i++) {
+      var v = 0.5 + 0.5 * Math.tanh(0.9 * c.f[j * U + i]), col = colV(v, R), o = ((U - 1 - j) * U + i) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0); c[key] = off; return off;
+  }
+  function linesOf(r, c) {
+    if (c.lines) return c.lines;
+    var e = r.ext, P = r.pts.map(function (p) { return [(p[0] - e[0]) / ((e[1] - e[0]) || 1), (p[1] - e[2]) / ((e[3] - e[2]) || 1)]; }), H = hull(P), U = c.U, one = !!r.single, out = [];
+    var ux = {}, uy = {}; P.forEach(function (p) { ux[Math.round(p[0] * 100)] = 1; uy[Math.round(p[1] * 100)] = 1; });
+    var stripe = Object.keys(ux).length <= 1 || Object.keys(uy).length <= 1;      // all points on one line of conditions (R12, R13): the whole line is drawn solid, as in the main figure
+    contour(c.f, U).forEach(function (ln) {
+      if (ln.length < 2) return;
+      var sup = ln.map(function (p) { return !one && (stripe || supported(H, P, p[0] / (U - 1), p[1] / (U - 1))); }), share = sup.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0) / ln.length;
+      var runs = [], k0 = 0;
+      for (var k = 1; k <= ln.length; k++) if (k === ln.length || sup[k] !== sup[k0]) { runs.push({ pts: ln.slice(Math.max(k0 - 1, 0), Math.min(k + 1, ln.length)), solid: sup[k0] }); k0 = k; }
+      runs.forEach(function (rn) { if (rn.solid || share >= 0.15 || one) out.push(rn); });
+    });
+    c.lines = out; return out;
+  }
+  function plotGeom(g, r) {
+    var ml = 50, mb = 44, mt = 8, mr = 10;
+    return { x0: ml, x1: g.w - mr, y0: mt, y1: g.h - mb, ml: ml, mb: mb };
+  }
+  function drawMain() {
+    var r = REG[S.sel], g = sizeCanvas($("cv")); if (!g || !r) return;
+    var ctx = g.ctx, W = g.w, H = g.h, pg = plotGeom(g, r), e = r.ext, pw = pg.x1 - pg.x0, ph = pg.y1 - pg.y0, c = fieldOf(r);
+    var X = function (v) { return pg.x0 + (v - e[0]) / (e[1] - e[0]) * pw; }, Y = function (v) { return pg.y1 - (v - e[2]) / (e[3] - e[2]) * ph; };
+    plot = { X: X, Y: Y, pg: pg, r: r, c: c };
+    ctx.clearRect(0, 0, W, H);
+    var ink = cssv("--ink"), mute = cssv("--mute"), line = cssv("--line"), panel = cssv("--panel"), pub = S.view === "pub" && r.pub, R = ramp();
+    // surface
+    ctx.save(); ctx.beginPath(); ctx.rect(pg.x0, pg.y0, pw, ph); ctx.clip();
+    if (pub) {
+      var q = decodeB64(pub.d), nx = pub.nx, ny = pub.ny, cw = pw / nx, chh = ph / ny, i, j;
+      var cPS = dark() ? [122, 63, 71] : [227, 181, 184], cNO = dark() ? [47, 88, 120] : [183, 211, 235];
+      for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+        var col = pub.k === "cls" ? (q[j * nx + i] ? cPS : cNO) : colV(q[j * nx + i] / 255, R);
+        ctx.fillStyle = "rgb(" + Math.round(col[0]) + "," + Math.round(col[1]) + "," + Math.round(col[2]) + ")";
+        ctx.fillRect(pg.x0 + i * cw - 0.3, pg.y1 - (j + 1) * chh - 0.3, cw + 0.6, chh + 0.6);
+      }
+      if (pub.k === "cls") { ctx.strokeStyle = panel; ctx.globalAlpha = 0.55; ctx.lineWidth = 0.6; ctx.beginPath(); for (i = 1; i < nx; i++) { ctx.moveTo(pg.x0 + i * cw, pg.y0); ctx.lineTo(pg.x0 + i * cw, pg.y1); } for (j = 1; j < ny; j++) { ctx.moveTo(pg.x0, pg.y0 + j * chh); ctx.lineTo(pg.x1, pg.y0 + j * chh); } ctx.stroke(); ctx.globalAlpha = 1; }
+    } else {
+      var off = imageOf(r, c), half = 0.5 / (c.U - 1);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(off, pg.x0 - pw * half, pg.y0 - ph * half, pw * (1 + 2 * half), ph * (1 + 2 * half));
+      ctx.strokeStyle = ink; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      linesOf(r, c).forEach(function (rn) {
+        ctx.beginPath(); ctx.lineWidth = rn.solid ? 1.5 : 1.2; ctx.globalAlpha = rn.solid ? 0.9 : 0.75; ctx.setLineDash(rn.solid ? [] : [4, 3]);
+        rn.pts.forEach(function (p, k) { var px = pg.x0 + p[0] / (c.U - 1) * pw, py = pg.y1 - p[1] / (c.U - 1) * ph; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // axes
+    ctx.strokeStyle = mute; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pg.x0, pg.y0); ctx.lineTo(pg.x0, pg.y1); ctx.lineTo(pg.x1, pg.y1); ctx.stroke();
+    ctx.fillStyle = mute; ctx.font = "400 10.5px " + cssv("--font-ui"); ctx.textBaseline = "top"; ctx.textAlign = "center";
+    ticksFor(r.xa, e[0], e[1], Math.max(3, Math.floor(pw / 62))).forEach(function (t) { var px = X(t.v); ctx.beginPath(); ctx.moveTo(px, pg.y1); ctx.lineTo(px, pg.y1 + 3.5); ctx.stroke(); ctx.fillText(t.s, px, pg.y1 + 6); });
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ticksFor(r.ya, e[2], e[3], Math.max(3, Math.floor(ph / 40))).forEach(function (t) { var py = Y(t.v); ctx.beginPath(); ctx.moveTo(pg.x0 - 3.5, py); ctx.lineTo(pg.x0, py); ctx.stroke(); ctx.fillText(t.s, pg.x0 - 6, py); });
+    ctx.fillStyle = ink; ctx.font = "500 11.5px " + cssv("--font-ui"); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(axName(r.xa, r.nal, true), (pg.x0 + pg.x1) / 2, H - 6);
+    ctx.save(); ctx.translate(12, (pg.y0 + pg.y1) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(axName(r.ya, r.nal, true), 0, 0); ctx.restore();
+    // points
+    var cps = cssv("--ps"), csp = cssv("--sp"), rad = r.pts.length > 150 ? 2.3 : r.pts.length > 60 ? 3 : 3.8; PTS = [];
+    r.pts.forEach(function (p, i) { PTS.push({ i: i, x: X(p[0]), y: Y(p[1]), l: p[2], c: p[3] || 1 }); });
+    PTS.slice().sort(function (a, b) { return a.l - b.l; }).forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fillStyle = p.l === 1 ? cps : csp; ctx.fill(); ctx.strokeStyle = panel; ctx.lineWidth = 1; ctx.stroke();
+    });
+    if (S.hoverPt >= 0 && PTS[S.hoverPt]) { var h = PTS[S.hoverPt]; ctx.beginPath(); ctx.arc(h.x, h.y, rad + 3, 0, 6.2832); ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (r.single && !pub) { var tx = "single outcome", tw; ctx.font = "500 10.5px " + cssv("--font-ui"); tw = ctx.measureText(tx).width + 12; ctx.fillStyle = panel; ctx.globalAlpha = 0.85; ctx.fillRect(pg.x0 + 6, pg.y0 + 6, tw, 18); ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(tx, pg.x0 + 12, pg.y0 + 15.5); }
+  }
+  function pointText(p) {
+    var r = plot.r, d = r.pts[p.i];
+    return axName(r.xa, r.nal) + " " + fmtVal(r.xa, d[0]) + (AXD[r.xa].u ? " " + AXD[r.xa].u : "") + ", " + axName(r.ya, r.nal) + " " + fmtVal(r.ya, d[1]) + (AXD[r.ya].u ? " " + AXD[r.ya].u : "") + ": " + (d[2] ? "phase separation" : "single phase") + (d[3] ? " (" + d[3] + " records)" : "");
+  }
+  function surfaceText(px, py) {
+    var pg = plot.pg, r = plot.r, e = r.ext; if (px < pg.x0 || px > pg.x1 || py < pg.y0 || py > pg.y1) return null;
+    var fx = (px - pg.x0) / (pg.x1 - pg.x0), fy = 1 - (py - pg.y0) / (pg.y1 - pg.y0), xv = e[0] + fx * (e[1] - e[0]), yv = e[2] + fy * (e[3] - e[2]), pub = S.view === "pub" && r.pub, val;
+    var pos = axName(r.xa, r.nal) + " " + fmtVal(r.xa, xv) + (AXD[r.xa].u ? " " + AXD[r.xa].u : "") + ", " + axName(r.ya, r.nal) + " " + fmtVal(r.ya, yv) + (AXD[r.ya].u ? " " + AXD[r.ya].u : "");
+    if (pub) {
+      var q = decodeB64(pub.d), i = Math.min(Math.floor(fx * pub.nx), pub.nx - 1), j = Math.min(Math.floor(fy * pub.ny), pub.ny - 1), v = q[j * pub.nx + i];
+      val = pub.k === "cls" ? (v ? "predicted: phase separation" : "predicted: no phase separation") : "probability " + (v / 255).toFixed(2);
+    } else {
+      var c = plot.c, U = c.U, u = fx * (U - 1), vv = fy * (U - 1), i0 = Math.min(Math.floor(u), U - 2), j0 = Math.min(Math.floor(vv), U - 2), a = u - i0, b = vv - j0;
+      var f = (c.f[j0 * U + i0] * (1 - a) + c.f[j0 * U + i0 + 1] * a) * (1 - b) + (c.f[(j0 + 1) * U + i0] * (1 - a) + c.f[(j0 + 1) * U + i0 + 1] * a) * b;
+      val = "probability " + (0.5 + 0.5 * Math.tanh(0.9 * f)).toFixed(2);
+    }
+    return pos + "\n" + val;
+  }
+  function showTip(text, px, py) {
+    var tip = $("tip"); if (!text) { tip.hidden = true; return; }
+    tip.hidden = false; tip.textContent = ""; text.split("\n").forEach(function (t, i) { if (i) tip.appendChild(document.createElement("br")); tip.appendChild(document.createTextNode(t)); });
+    var w = $("cvbox").clientWidth; tip.style.left = Math.min(px, w - 120) + "px"; tip.style.top = Math.max(py, 28) + "px";
+  }
+  function nearestPt(px, py) { var best = -1, bd = 11 * 11; PTS.forEach(function (p) { var d = (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py); if (d < bd) { bd = d; best = p.i; } }); return best; }
+  var cv = $("cv");
+  function onMove(e) {
+    if (!plot) return; var rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, i = nearestPt(px, py);
+    if (i !== S.hoverPt) { S.hoverPt = i; drawMain(); }
+    showTip(i >= 0 ? pointText(PTS[i]) : surfaceText(px, py), px, py);
+  }
+  cv.addEventListener("pointermove", onMove); cv.addEventListener("pointerdown", onMove);
+  cv.addEventListener("pointerleave", function () { if (S.hoverPt >= 0) { S.hoverPt = -1; drawMain(); } showTip(null); });
+  cv.addEventListener("keydown", function (e) {
+    if (!plot || !PTS.length) return;
+    var key = e.key, order = PTS.map(function (p) { return p.i; }).sort(function (a, b) { return PTS[a].x - PTS[b].x || PTS[a].y - PTS[b].y; }), k = order.indexOf(S.hoverPt);
+    if (key === "ArrowRight" || key === "ArrowDown") k = k < 0 ? 0 : (k + 1) % order.length; else if (key === "ArrowLeft" || key === "ArrowUp") k = k < 0 ? order.length - 1 : (k - 1 + order.length) % order.length; else if (key === "Escape") { S.hoverPt = -1; drawMain(); showTip(null); return; } else return;
+    e.preventDefault(); S.hoverPt = order[k]; drawMain(); var p = PTS[S.hoverPt]; showTip(pointText(p), p.x, p.y); $("srPoint").textContent = pointText(p);
+  });
+  cv.addEventListener("blur", function () { showTip(null); });
+
+  /* ---------- Atlas locator ---------- */
+  var bg = null;
+  function atlasBase() {
+    if (bg) return bg;
+    var x = MAP.x, y = MAP.y, n = MAP.n, lo = [1e9, 1e9], hi = [-1e9, -1e9], i;
+    for (i = 0; i < n; i++) { lo[0] = Math.min(lo[0], x[i]); hi[0] = Math.max(hi[0], x[i]); lo[1] = Math.min(lo[1], y[i]); hi[1] = Math.max(hi[1], y[i]); }
+    bg = { x: x.map(function (v) { return v / MAP.scale; }), y: y.map(function (v) { return v / MAP.scale; }), lo: [lo[0] / MAP.scale, lo[1] / MAP.scale], hi: [hi[0] / MAP.scale, hi[1] / MAP.scale] };
+    return bg;
+  }
+  function drawLoc() {
+    var r = REG[S.sel], c = $("loc"), g = sizeCanvas(c); if (!g || !MAP) { $("locKey").textContent = ""; return; }
+    var ctx = g.ctx, W = g.w, B = atlasBase(), pts = r.ax, i, ctr, span, cx = 0, cy = 0;
+    pts.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= pts.length; cy /= pts.length;
+    var sp = 0; pts.forEach(function (p) { sp = Math.max(sp, Math.hypot(p[0] - cx, p[1] - cy)); });
+    var full = Math.max(B.hi[0] - B.lo[0], B.hi[1] - B.lo[1]) * 1.04, fcx = (B.lo[0] + B.hi[0]) / 2, fcy = (B.lo[1] + B.hi[1]) / 2, view;
+    if (S.loc === "zoom") view = { cx: cx, cy: cy, half: Math.max(0.28, sp * 1.7) }; else view = { cx: fcx, cy: fcy, half: full / 2 };
+    var s = W / (2 * view.half), X = function (v) { return W / 2 + (v - view.cx) * s; }, Y = function (v) { return W / 2 - (v - view.cy) * s; };
+    ctx.clearRect(0, 0, W, W); ctx.fillStyle = cssv("--map-base"); var d = S.loc === "zoom" ? 2.6 : 1.5;
+    for (i = 0; i < B.x.length; i++) { var px = X(B.x[i]), py = Y(B.y[i]); if (px < -3 || px > W + 3 || py < -3 || py > W + 3) continue; ctx.fillRect(px - d / 2, py - d / 2, d, d); }
+    var acc = cssv("--accent"), panel = cssv("--panel"), hollow = r.axk === "prot", rr = S.loc === "zoom" ? 3.6 : 2.6;
+    var ring = S.loc === "all" && !hollow && sp * s < W * 0.35;
+    if (ring) { ctx.beginPath(); ctx.arc(X(cx), Y(cy), Math.max(12, sp * s + 8), 0, 6.2832); ctx.strokeStyle = acc; ctx.lineWidth = 1.6; ctx.stroke(); }
+    pts.forEach(function (p) {
+      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), rr, 0, 6.2832);
+      if (hollow) { ctx.strokeStyle = acc; ctx.lineWidth = 1.3; ctx.stroke(); } else { ctx.fillStyle = acc; ctx.fill(); ctx.strokeStyle = panel; ctx.lineWidth = 0.8; ctx.stroke(); }
+    });
+    ctx.fillStyle = cssv("--ink"); ctx.font = "600 11px " + cssv("--font-ui"); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    var rr0 = ring ? Math.max(12, sp * s + 8) * 0.75 : (S.loc === "all" ? 6 : Math.min(W * 0.4, sp * s + 8)), lx = clamp(X(cx) + rr0 + 4, 4, W - 34), ly = clamp(Y(cy) - rr0 - 4, 14, W - 4);
+    ctx.fillText("R" + r.id, lx, ly);
+    var k = $("locKey"); k.textContent = "";
+    var a = el("span"), da = el("i", "dot"); da.style.background = "var(--map-base)"; a.appendChild(da); a.appendChild(document.createTextNode(" Atlas record")); k.appendChild(a);
+    var b = el("span"), db = el("i", "dot"); if (hollow) { db.style.background = "transparent"; db.style.border = "1.5px solid var(--accent)"; } else db.style.background = "var(--accent)"; b.appendChild(db); b.appendChild(document.createTextNode(hollow ? " records of this protein" : " this diagram")); k.appendChild(b);
+  }
+  function atlasRoute(r) {
+    var p = [];
+    if (r.at.p) p.push("protein=" + encodeURIComponent(r.at.p)); else if (r.at.q) p.push("q=" + encodeURIComponent(r.at.q));
+    if (/RNA/.test(r.sys)) p.push("na=RNA"); else if (/DNA/.test(r.sys)) p.push("na=DNA");
+    return "#/atlas/" + p.join("&");
+  }
+
+  /* ---------- controls ---------- */
+  $("bPrev").addEventListener("click", function () { step(-1); });
+  $("bNext").addEventListener("click", function () { step(1); });
+  $("bAtlas").addEventListener("click", function () { var r = REG[S.sel]; if (window.OP) OP.goto(atlasRoute(r)); });
+  $("chMain").addEventListener("click", function () { S.main = !S.main; this.classList.toggle("on", S.main); this.setAttribute("aria-pressed", S.main ? "true" : "false"); drawList(); });
+  function segHandler(id, fn) { Array.prototype.forEach.call($(id).querySelectorAll("button"), function (b) { b.addEventListener("click", function () { Array.prototype.forEach.call($(id).querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); }); fn(b.dataset.v); }); }); }
+  segHandler("segSort", function (v) { S.sort = v; drawList(); });
+  segHandler("segView", function (v) { S.view = v; S.hoverPt = -1; drawHead(); drawMain(); });
+  segHandler("segLoc", function (v) { S.loc = v; drawLoc(); });
+  $("list").addEventListener("keydown", function (e) {
+    var k = e.key; if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+    var ids = visible(); if (!ids.length) return; e.preventDefault();
+    var i = ids.indexOf(S.sel); i = k === "Home" ? 0 : k === "End" ? ids.length - 1 : clamp(i + (k === "ArrowDown" ? 1 : -1), 0, ids.length - 1);
+    select(ids[i], true); var b = $("list").querySelector('.it[data-id="' + ids[i] + '"]'); if (b) b.focus({ preventScroll: true });
+  });
+  window.addEventListener("hashchange", function () { var h = fromHash(); if (h && D && h !== S.sel) select(h, false); });
+  window.addEventListener("openphase-theme", function () { if (D) { cache = {}; drawMain(); drawLoc(); drawHead(); drawSummary(); } });
+  var rt = 0; function redraw() { clearTimeout(rt); rt = setTimeout(function () { if (D) { drawMain(); drawLoc(); } }, 80); }
+  window.addEventListener("resize", redraw);
+  if (window.ResizeObserver) { new ResizeObserver(redraw).observe($("cvbox")); }
+
+  /* ---------- load ---------- */
+  function fail(e) { var b = el("div", "err", "The phase diagram data could not be loaded."); $("viewer").replaceWith(b); if (window.console) console.error(e); }
+  function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+  getJSON("phase.json").then(function (d) {
+    D = d; d.regions.forEach(function (r) { REG[r.id] = r; ORDER.push(r.id); });
+    var h = fromHash(); S.sel = h || 15;
+    drawSummary(); drawChips(); drawList(); drawHead(); drawSide(); drawMain();
+    return getJSON("../design/design_map.json").then(function (m) { MAP = m; drawLoc(); }, function (e) { if (window.console) console.warn(e); $("loc").hidden = true; });
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>

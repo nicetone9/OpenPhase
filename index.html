@@ -29,7 +29,7 @@
   .theme:hover{ border-color:var(--accent); }
   .page{ max-width:1180px; margin-inline:auto; padding:18px 16px 0; }
   .page[hidden]{ display:none; }
-  .subnav{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); margin:0 0 16px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .subnav{ display:grid; grid-template-columns:repeat(var(--n, 4), minmax(0, 1fr)); margin:0 0 16px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   .subnav button{ font:inherit; text-align:left; color:var(--ink); background:none; border:0; border-left:1px solid var(--line); padding:12px 18px; cursor:pointer; display:flex; flex-direction:column; gap:2px; min-width:0; }
   .subnav button:first-child{ border-left:0; }
   .subnav button:hover{ background:var(--mid); }
@@ -46,13 +46,20 @@
   .hero-map{ position:relative; }
   .hs{ position:absolute; display:block; border-radius:10px; outline:2px solid transparent; outline-offset:-2px; transition:background .12s, outline-color .12s; }
   .hs:hover, .hs:focus-visible{ background:rgba(20,109,181,0.08); outline-color:var(--accent); }
-  .hs.soon{ cursor:default; }
-  .hs.soon:hover, .hs.soon:focus-visible{ background:rgba(90,104,119,0.07); outline-color:var(--mute); outline-style:dashed; }
   .hero-cap{ margin:0; padding:8px 16px; border-top:1px solid var(--line); background:var(--panel); color:var(--mute); font-size:0.82rem; min-height:36px; }
   .hero-cap b{ color:var(--ink); font-weight:600; }
   footer{ max-width:1180px; margin:26px auto 0; padding:14px 16px 28px; border-top:1px solid var(--line); color:var(--mute); font-size:0.78rem; display:flex; flex-wrap:wrap; gap:4px 18px; }
   footer a{ color:var(--mute); }
-  @media (max-width:640px){ .ext{ display:none; } .tabs a{ padding:0 9px; } .bar-in{ gap:10px; } }
+  .tabs a{ white-space:nowrap; }
+  @media (max-width:900px){ .tabs a{ padding:0 10px; } .bar-in{ gap:14px; } }
+  @media (max-width:640px){
+    .bar{ position:static; }
+    .bar-in{ flex-wrap:wrap; height:auto; gap:0 10px; padding-top:8px; }
+    .brand{ order:1; } .grow{ order:2; } .theme{ order:3; } .ext{ display:none; }
+    .tabs{ order:4; flex:1 0 100%; height:40px; min-width:0; overflow-x:auto; scrollbar-width:none; }
+    .tabs::-webkit-scrollbar{ display:none; }
+    .tabs a{ padding:0 8px 0 0; margin-right:2px; font-size:0.85rem; }
+  }
 </style>
 </head>
 <body>
@@ -61,8 +68,10 @@
     <a class="brand" href="#/atlas" aria-label="OpenPhase"><img src="assets/openphase-wordmark.webp" alt="OpenPhase"></a>
     <nav class="tabs" id="tabs" aria-label="Sections">
       <a href="#/atlas" data-tab="atlas">Atlas</a>
-      <a href="#/data" data-tab="data">Data</a>
+      <a href="#/prediction" data-tab="prediction">Prediction</a>
+      <a href="#/phase" data-tab="phase">Phase diagrams</a>
       <a href="#/design" data-tab="design">Design</a>
+      <a href="#/data" data-tab="data">Data</a>
     </nav>
     <span class="grow"></span>
     <a class="ext" href="https://github.com/nicetone9/OpenPhase">GitHub</a>
@@ -79,8 +88,8 @@
         <a class="hs" href="#/data/coverage" data-t="<b>Experimental records</b> &middot; open Coverage" style="left:2.5%;top:19.5%;width:27%;height:65.5%" aria-label="Experimental records: open Coverage"></a>
         <a class="hs" href="#/atlas" data-scroll="1" data-t="<b>OpenPhase Atlas</b> &middot; go to the map" style="left:35.6%;top:19.5%;width:22.8%;height:65.5%" aria-label="OpenPhase Atlas: go to the map"></a>
         <a class="hs" href="#/atlas/protein=FUS" data-t="<b>FUS</b> &middot; highlight on the map" style="left:38.8%;top:78.5%;width:5.6%;height:5.5%" aria-label="Highlight FUS on the map"></a>
-        <span class="hs soon" tabindex="0" data-t="<b>Predict phase outcomes</b> &middot; in preparation" style="left:67.2%;top:31%;width:30.3%;height:13.5%" aria-label="Predict phase outcomes, in preparation"></span>
-        <span class="hs soon" tabindex="0" data-t="<b>Infer phase diagrams</b> &middot; in preparation" style="left:67.2%;top:49.8%;width:30.3%;height:13.5%" aria-label="Infer phase diagrams, in preparation"></span>
+        <a class="hs" href="#/prediction" data-t="<b>Predict phase outcomes</b> &middot; open Prediction" style="left:67.2%;top:31%;width:30.3%;height:13.5%" aria-label="Predict phase outcomes: open Prediction"></a>
+        <a class="hs" href="#/phase" data-t="<b>Infer phase diagrams</b> &middot; open Phase diagrams" style="left:67.2%;top:49.8%;width:30.3%;height:13.5%" aria-label="Infer phase diagrams: open Phase diagrams"></a>
         <a class="hs" href="#/design" data-t="<b>Design sequences</b> &middot; open Design" style="left:67.2%;top:68.5%;width:30.3%;height:13.5%" aria-label="Design sequences: open Design"></a>
       </div>
       <figcaption class="hero-cap" id="heroCap" aria-live="polite"></figcaption>
@@ -89,6 +98,20 @@
     <p class="lead">Each dot is one experiment. Colour, filter and search the map, or place your own experiment on it.</p>
     <iframe class="frame fill" id="f-atlas" title="Interactive Atlas" loading="lazy"></iframe>
     <iframe class="frame" id="f-records" style="margin-top:6px" title="Records by system and source" src="pages/atlas/records.html" loading="lazy"></iframe>
+  </section>
+
+  <!-- Prediction: phase outcome classification and C_sat regression -->
+  <section class="page" id="p-prediction" hidden>
+    <nav class="subnav" id="predNav" style="--n:2" aria-label="Prediction views">
+      <button type="button" data-sub="outcome"><b>Phase outcome</b><span>classification against published predictors</span></button>
+      <button type="button" data-sub="csat"><b>Saturation concentration</b><span>C<sub>sat</sub> regression with and without conditions</span></button>
+    </nav>
+    <iframe class="frame" id="f-prediction" title="Prediction" loading="lazy"></iframe>
+  </section>
+
+  <!-- Phase diagrams: R1 to R90 -->
+  <section class="page" id="p-phase" hidden>
+    <iframe class="frame" id="f-phase" title="Phase diagrams" loading="lazy"></iframe>
   </section>
 
   <!-- Data: sources, coverage, systems, fields, negatives -->
@@ -116,7 +139,9 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var TABS = ["atlas", "data", "design"];
+  var TABS = ["atlas", "prediction", "phase", "design", "data"];
+  var LABEL = { atlas: "Atlas", prediction: "Prediction", phase: "Phase diagrams", design: "Design", data: "Data" };
+  var PRED = { outcome: true, csat: true };   // views of the Prediction tab
   // pages of the Data tab: url, and whether the frame fills the window (explorer pages) or follows its content
   // views of the Data tab; explorer pages fill the window, the others follow their content
   var SUBS = {
@@ -125,7 +150,7 @@
     systems:   { url: "records_space/?embed=systems", fill: true, hash: "mode=systems&" },
     negatives: { url: "records_space/negatives/?embed=1", fill: true }
   };
-  var frames = { atlas: $("f-atlas"), records: $("f-records"), data: $("f-data"), design: $("f-design") };
+  var frames = { atlas: $("f-atlas"), records: $("f-records"), prediction: $("f-prediction"), phase: $("f-phase"), data: $("f-data"), design: $("f-design") };
   var loaded = {};   // frame -> url (without hash) currently loaded
   var keepTop = false;
 
@@ -153,7 +178,7 @@
     TABS.forEach(function (t) { $("p-" + t).hidden = t !== tab; });
     if (prevTab !== tab) { document.body.setAttribute("data-tab", tab); window.scrollTo(0, 0); }
     Array.prototype.forEach.call(document.querySelectorAll("#tabs a"), function (a) { a.classList.toggle("on", a.dataset.tab === tab); });
-    document.title = "OpenPhase" + (tab === "atlas" ? "" : " · " + tab.charAt(0).toUpperCase() + tab.slice(1));
+    document.title = "OpenPhase" + (tab === "atlas" ? "" : " · " + LABEL[tab]);
 
     if (tab === "atlas") {
       keepTop = !rest;     // a plain visit starts at the top; a link with a filter lands on the map
@@ -161,6 +186,13 @@
       if (rest) setTimeout(function () { frames.atlas.scrollIntoView({ block: "start" }); }, 80);
     } else if (tab === "design") {
       load(frames.design, "pages/design/design.html", rest);
+    } else if (tab === "prediction") {
+      var pv = rest.split("/")[0], view = PRED[pv] ? pv : "outcome";
+      Array.prototype.forEach.call(document.querySelectorAll("#predNav button"), function (b) { b.classList.toggle("on", b.dataset.sub === view); });
+      if (document.body.getAttribute("data-view") !== view) { document.body.setAttribute("data-view", view); window.scrollTo(0, 0); }
+      load(frames.prediction, "pages/prediction/prediction.html", view);
+    } else if (tab === "phase") {
+      load(frames.phase, "pages/phase/phase.html", rest);   // #/phase/R6 selects a region
     } else {
       var sp = rest.split("/"), name = sp[0], extra = sp.slice(1).join("/");
       if (name === "overview" || name === "records") { location.replace("#/atlas"); return; }   // the overview is on the Atlas page
@@ -179,15 +211,18 @@
     if (!d || !d.openphase) return;
     if (d.openphase === "goto" && typeof d.route === "string") { location.hash = d.route; }
     else if (d.openphase === "height" && typeof d.h === "number") {
-      [frames.data, frames.records, frames.design].forEach(function (f) {
+      [frames.data, frames.records, frames.design, frames.prediction, frames.phase].forEach(function (f) {
         if (e.source === f.contentWindow && !f.classList.contains("fill")) f.style.height = Math.max(120, d.h) + "px";
       });
     }
   });
 
-  // data sub-navigation
+  // sub-navigation of the Data and Prediction tabs
   $("dataNav").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-sub]"); if (b) location.hash = "#/data/" + b.dataset.sub;
+  });
+  $("predNav").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-sub]"); if (b) location.hash = "#/prediction/" + b.dataset.sub;
   });
 
   // theme: the shell owns the toggle and tells the frames
